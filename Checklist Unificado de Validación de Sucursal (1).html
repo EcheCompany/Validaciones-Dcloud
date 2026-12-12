@@ -1,0 +1,2053 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Validación Integral de Sucursal</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        body {
+            background-color: #0f172a;
+            color: #f1f5f9;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        }
+        /* Transición suave para subpaneles */
+        .subpanel {
+            display: grid;
+            grid-template-rows: 0fr;
+            transition: grid-template-rows 0.22s ease, opacity 0.22s ease, margin-top 0.22s ease;
+            opacity: 0;
+            margin-top: 0;
+        }
+        .subpanel.open {
+            grid-template-rows: 1fr;
+            opacity: 1;
+            margin-top: 0.75rem;
+        }
+        .subpanel-inner {
+            overflow: hidden;
+        }
+        /* Ocultar flechas nativas de inputs numéricos */
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type="number"] {
+            -moz-appearance: textfield;
+        }
+        input[type="range"] {
+            accent-color: #10b981;
+        }
+        /* Scrollbar discreta */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-[#0f172a] text-slate-100 antialiased selection:bg-sky-500/30 selection:text-sky-200">
+
+    <!-- Cabecera fija superior -->
+    <header class="sticky top-0 z-40 bg-[#0f172a]/95 backdrop-blur-md border-b border-[#334155] shadow-lg shadow-black/30">
+        <div class="max-w-5xl mx-auto px-4 py-3 space-y-3">
+            <!-- Fila superior: título, guardado y acciones -->
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 to-emerald-500 flex items-center justify-center shadow-md shadow-sky-500/20 shrink-0">
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white leading-tight">Validación Integral de Sucursal</h1>
+                        <span class="inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-400">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                            Guardado automático
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Botones de acción en cabecera -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" id="btn-copy-ps-top" class="px-3 py-2 rounded-xl text-xs font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/35 hover:bg-sky-500/25 transition inline-flex items-center gap-1.5">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                        <span>Copiar PowerShell</span>
+                    </button>
+                    <button type="button" id="btn-copy-summary-top" class="px-3 py-2 rounded-xl text-xs font-semibold bg-[#1e293b] text-slate-200 border border-[#334155] hover:bg-slate-700 transition inline-flex items-center gap-1.5">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3"/></svg>
+                        <span>Copiar Resumen</span>
+                    </button>
+                    <button type="button" id="btn-copy-excel-top" class="px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 hover:bg-emerald-500/25 transition inline-flex items-center gap-1.5">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                        <span class="excel-main-label">Copiar Fila Excel</span>
+                    </button>
+                    <!-- Contenedor dinámico para botones de registros adicionales -->
+                    <div id="header-extra-excel-btns" class="hidden flex-wrap items-center gap-2"></div>
+                    <button type="button" id="btn-reset-top" class="px-3 py-2 rounded-xl text-xs font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/35 hover:bg-rose-500/25 transition inline-flex items-center gap-1.5">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                        <span>Reiniciar</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Fila inferior: filtros rápidos y barra de progreso -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-[#334155]/70">
+                <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filtrar por responsable">
+                    <button type="button" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition border" data-filter="all">Todo</button>
+                    <button type="button" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition border" data-filter="sucursal">🏪 Solo Sucursal</button>
+                    <button type="button" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition border" data-filter="ti">💻 Solo TI</button>
+                </div>
+
+                <div class="flex-1 flex items-center gap-3 sm:max-w-xs">
+                    <div class="flex-1 h-2.5 bg-[#1e293b] border border-[#334155] rounded-full overflow-hidden">
+                        <div id="progress-bar" class="h-full bg-gradient-to-r from-sky-400 to-emerald-400 rounded-full transition-all duration-300" style="width: 0%;"></div>
+                    </div>
+                    <span id="progress-text" class="text-xs font-bold text-slate-300 tabular-nums shrink-0">0 / 36 completados</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Contenido principal -->
+    <main class="max-w-5xl mx-auto px-4 py-6 space-y-8">
+
+        <!-- Leyenda visual -->
+        <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-xl bg-[#1e293b] border border-[#334155] text-xs text-slate-300">
+            <div class="flex flex-wrap items-center gap-4">
+                <span class="inline-flex items-center gap-2">
+                    <span class="w-3 h-3 rounded-sm bg-[#10b981]"></span>
+                    <span><strong class="text-emerald-300">🏪 Sucursal:</strong> Preguntas para personal de tienda</span>
+                </span>
+                <span class="inline-flex items-center gap-2">
+                    <span class="w-3 h-3 rounded-sm bg-[#38bdf8]"></span>
+                    <span><strong class="text-sky-300">💻 Validación TI:</strong> Pruebas técnicas y PowerShell</span>
+                </span>
+            </div>
+            <span class="text-[11px] text-slate-400">Orden exacto DEVLYN DICIEMBRE 2026</span>
+        </div>
+
+        <!-- SECCIÓN 1: RECEPCIÓN Y VALIDACIÓN DE EQUIPO (PC) -->
+        <section class="form-section space-y-4">
+            <div class="flex items-center gap-2.5 pb-2 border-b border-[#334155]">
+                <span class="px-2.5 py-1 rounded-lg bg-sky-500/15 text-sky-300 text-xs font-bold border border-sky-500/30">Sección 1</span>
+                <h2 class="text-base sm:text-lg font-bold text-white">Recepción y Validación de Equipo (PC)</h2>
+            </div>
+
+            <!-- 1. ATENDIÓ -->
+            <article class="field-card rounded-xl bg-[#1e293b] border border-[#334155] border-l-4 border-l-[#10b981] p-4 space-y-3" data-owner="sucursal">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <label for="input-atendio" class="text-sm sm:text-base font-semibold text-white">
+                        <span class="text-slate-400 mr-1.5">1.</span>
+                        <span class="border-b-2 border-[#10b981] pb-0.5">ATENDIÓ</span>
+                    </label>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">🏪 Sucursal</span>
+                </div>
+                <input id="input-atendio" type="text" data-field="atendio" placeholder="Nombre de quien atendió en sucursal" class="w-full px-3.5 py-2.5 rounded-xl bg-[#0f172a] border border-[#334155] text-sm text-slate-100 placeholder-slate-400/60 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/40">
+            </article>
+
+            <!-- 2. Nombre Equipo -->
+            <article class="field-card rounded-xl bg-[#1e293b] border border-[#334155] border-l-4 border-l-[#38bdf8] p-4 space-y-3" data-owner="ti">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <label for="input-nombre-equipo" class="text-sm sm:text-base font-semibold text-white">
+                        <span class="text-slate-400 mr-1.5">2.</span>
+                        <span class="border-b-2 border-[#38bdf8] pb-0.5">Nombre Equipo</span>
+                    </label>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30">💻 Validación TI</span>
+                </div>
+                <input id="input-nombre-equipo" type="text" data-field="nombre_equipo" placeholder="Ej. devsuca308, DEVSUCB006" class="w-full px-3.5 py-2.5 rounded-xl bg-[#0f172a] border border-[#334155] text-sm text-slate-100 placeholder-slate-400/60 focus:outline-none focus:border-sky-400">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 rounded-xl bg-[#0f172a] border border-[#334155]">
+                    <code class="text-[11px] sm:text-xs text-sky-300 font-mono break-all">$env:COMPUTERNAME</code>
+                    <button type="button" class="copy-cmd-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30 hover:bg-sky-500/25 transition" data-cmd="$env:COMPUTERNAME">Copiar PS</button>
+                </div>
+            </article>
+
+            <!-- 3. GLOBAL PROTECT -->
+            <article class="field-card rounded-xl bg-[#1e293b] border border-[#334155] border-l-4 border-l-[#38bdf8] p-4 space-y-3" data-owner="ti">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-sm sm:text-base font-semibold text-white">
+                        <span class="text-slate-400 mr-1.5">3.</span>
+                        <span class="border-b-2 border-[#38bdf8] pb-0.5">GLOBAL PROTECT</span>
+                    </span>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30">💻 Validación TI</span>
+                </div>
+                <div class="flex flex-wrap gap-2" data-group="global_protect">
+                    <button type="button" class="choice-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="global_protect" data-value="VERDADERO" data-tone="positive">✓ VERDADERO</button>
+                    <button type="button" class="choice-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="global_protect" data-value="FALSO" data-tone="negative">✕ FALSO</button>
+                </div>
+            </article>
+
+            <!-- 4. SIS OPERATIVO -->
+            <article class="field-card rounded-xl bg-[#1e293b] border border-[#334155] border-l-4 border-l-[#38bdf8] p-4 space-y-3" data-owner="ti">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-sm sm:text-base font-semibold text-white">
+                        <span class="text-slate-400 mr-1.5">4.</span>
+                        <span class="border-b-2 border-[#38bdf8] pb-0.5">SIS OPERATIVO</span>
+                    </span>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30">💻 Validación TI</span>
+                </div>
+                <div class="flex flex-wrap gap-2" data-group="so_tipo">
+                    <button type="button" class="choice-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="so_tipo" data-value="Windows 11 Pro" data-tone="info">Windows 11 Pro</button>
+                    <button type="button" class="choice-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="so_tipo" data-value="Windows 10 Pro" data-tone="info">Windows 10 Pro</button>
+                    <button type="button" class="choice-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="so_tipo" data-value="Android" data-tone="info">Android</button>
+                    <button type="button" class="choice-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="so_tipo" data-value="Otro" data-tone="neutral">Otro</button>
+                </div>
+                <input type="text" data-field="so_version" placeholder="Versión / Build (ej. 23H2, 24H2)" class="w-full px-3.5 py-2.5 rounded-xl bg-[#0f172a] border border-[#334155] text-sm text-slate-100 placeholder-slate-400/60 focus:outline-none focus:border-sky-400">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 rounded-xl bg-[#0f172a] border border-[#334155]">
+                    <code class="text-[11px] sm:text-xs text-sky-300 font-mono break-all">(Get-CimInstance Win32_OperatingSystem) | Select Caption, Version, BuildNumber</code>
+                    <button type="button" class="copy-cmd-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30 hover:bg-sky-500/25 transition" data-cmd="(Get-CimInstance Win32_OperatingSystem) | Select Caption, Version, BuildNumber">Copiar PS</button>
+                </div>
+            </article>
+
+            <!-- 5. ESET -->
+            <article class="field-card rounded-xl bg-[#1e293b] border border-[#334155] border-l-4 border-l-[#38bdf8] p-4 space-y-3" data-owner="ti">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-sm sm:text-base font-semibold text-white">
+                        <span class="text-slate-400 mr-1.5">5.</span>
+                        <span class="border-b-2 border-[#38bdf8] pb-0.5">ESET</span>
+                    </span>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30">💻 Validación TI</span>
+                </div>
+                <div class="flex flex-wrap gap-2" data-group="eset">
+                    <button type="button" class="choice-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="eset" data-value="VERDADERO" data-tone="positive">✓ VERDADERO</button>
+                    <button type="button" class="choice-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="eset" data-value="FALSO" data-tone="negative">✕ FALSO</button>
+                </div>
+            </article>
+
+            <!-- 6. DOMINIO -->
+            <article class="field-card rounded-xl bg-[#1e293b] border border-[#334155] border-l-4 border-l-[#38bdf8] p-4 space-y-3" data-owner="ti">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-sm sm:text-base font-semibold text-white">
+                        <span class="text-slate-400 mr-1.5">6.</span>
+                        <span class="border-b-2 border-[#38bdf8] pb-0.5">DOMINIO</span>
+                    </span>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30">💻 Validación TI</span>
+                </div>
+                <div class="flex flex-wrap gap-2" data-group="dominio_estado">
+                    <button type="button" class="choice-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="dominio_estado" data-value="VERDADERO" data-tone="positive">✓ VERDADERO</button>
+                    <button type="button" class="choice-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="dominio_estado" data-value="FALSO" data-tone="negative">✕ FALSO</button>
+                </div>
+                <input type="text" data-field="dominio_nombre" placeholder="Nombre de dominio (opcional, en Excel se exporta VERDADERO o FALSO)" class="w-full px-3.5 py-2.5 rounded-xl bg-[#0f172a] border border-[#334155] text-sm text-slate-100 placeholder-slate-400/60 focus:outline-none focus:border-sky-400">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 rounded-xl bg-[#0f172a] border border-[#334155]">
+                    <code class="text-[11px] sm:text-xs text-sky-300 font-mono break-all">Get-CimInstance Win32_ComputerSystem | Select Name, Domain, PartOfDomain</code>
+                    <button type="button" class="copy-cmd-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30 hover:bg-sky-500/25 transition" data-cmd="Get-CimInstance Win32_ComputerSystem | Select Name, Domain, PartOfDomain">Copiar PS</button>
+                </div>
+            </article>
+
+            <!-- 7. RAM -->
+            <article class="field-card rounded-xl bg-[#1e293b] border border-[#334155] border-l-4 border-l-[#38bdf8] p-4 space-y-3" data-owner="ti">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-sm sm:text-base font-semibold text-white">
+                        <span class="text-slate-400 mr-1.5">7.</span>
+                        <span class="border-b-2 border-[#38bdf8] pb-0.5">RAM</span>
+                    </span>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30">💻 Validación TI</span>
+                </div>
+                <div class="flex flex-wrap gap-2" data-group="ram_opcion">
+                    <button type="button" class="choice-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="ram_opcion" data-value="4 GB" data-tone="info">4 GB</button>
+                    <button type="button" class="choice-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="ram_opcion" data-value="8 GB" data-tone="info">8 GB</button>
+                    <button type="button" class="choice-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="ram_opcion" data-value="16 GB" data-tone="info">16 GB</button>
+                    <button type="button" class="choice-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="ram_opcion" data-value="Otra" data-tone="neutral">Otra</button>
+                </div>
+                <div id="sub-ram-otra" class="subpanel">
+                    <div class="subpanel-inner">
+                        <input type="text" data-field="ram_otra" placeholder="Especificar memoria RAM (ej. 12 GB, 32 GB)" class="w-full px-3.5 py-2.5 rounded-xl bg-[#0f172a] border border-[#334155] text-sm text-slate-100 placeholder-slate-400/60 focus:outline-none focus:border-sky-400">
+                    </div>
+                </div>
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 rounded-xl bg-[#0f172a] border border-[#334155]">
+                    <code class="text-[11px] sm:text-xs text-sky-300 font-mono break-all">Get-CimInstance Win32_ComputerSystem | Select @{N="RAM_GB";E={[math]::Round($_.TotalPhysicalMemory/1GB,2)}}</code>
+                    <button type="button" class="copy-cmd-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30 hover:bg-sky-500/25 transition" data-cmd='Get-CimInstance Win32_ComputerSystem | Select @{N="RAM_GB";E={[math]::Round($_.TotalPhysicalMemory/1GB,2)}}'>Copiar PS</button>
+                </div>
+            </article>
+
+            <!-- 8. MARCA / MODELO PC -->
+            <article class="field-card rounded-xl bg-[#1e293b] border border-[#334155] border-l-4 border-l-[#38bdf8] p-4 space-y-3" data-owner="ti">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-sm sm:text-base font-semibold text-white">
+                        <span class="text-slate-400 mr-1.5">8.</span>
+                        <span class="border-b-2 border-[#38bdf8] pb-0.5">MARCA / MODELO PC</span>
+                    </span>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30">💻 Validación TI</span>
+                </div>
+                <div class="flex flex-wrap gap-2" data-group="pc_marca">
+                    <button type="button" class="choice-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="pc_marca" data-value="DELL" data-tone="info">DELL</button>
+                    <button type="button" class="choice-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="pc_marca" data-value="LENOVO" data-tone="info">LENOVO</button>
+                    <button type="button" class="choice-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="pc_marca" data-value="HP" data-tone="info">HP</button>
+                    <button type="button" class="choice-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="pc_marca" data-value="Otra" data-tone="neutral">Otra</button>
+                </div>
+                <input type="text" data-field="pc_modelo" placeholder="Modelo (ej. OPTIPLEX 3080, ThinkCentre, RP5800)" class="w-full px-3.5 py-2.5 rounded-xl bg-[#0f172a] border border-[#334155] text-sm text-slate-100 placeholder-slate-400/60 focus:outline-none focus:border-sky-400">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 rounded-xl bg-[#0f172a] border border-[#334155]">
+                    <code class="text-[11px] sm:text-xs text-sky-300 font-mono break-all">Get-CimInstance Win32_ComputerSystem | Select Manufacturer, Model</code>
+                    <button type="button" class="copy-cmd-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30 hover:bg-sky-500/25 transition" data-cmd="Get-CimInstance Win32_ComputerSystem | Select Manufacturer, Model">Copiar PS</button>
+                </div>
+            </article>
+
+            <!-- 9. # SERIE EQUIPO -->
+            <article class="field-card rounded-xl bg-[#1e293b] border border-[#334155] border-l-4 border-l-[#38bdf8] p-4 space-y-3" data-owner="ti">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <label for="input-serie" class="text-sm sm:text-base font-semibold text-white">
+                        <span class="text-slate-400 mr-1.5">9.</span>
+                        <span class="border-b-2 border-[#38bdf8] pb-0.5"># SERIE EQUIPO</span>
+                    </label>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30">💻 Validación TI</span>
+                </div>
+                <input id="input-serie" type="text" data-field="serie_equipo" placeholder="Ej. FW7D3L3, MJ0L8R1Z" class="w-full px-3.5 py-2.5 rounded-xl bg-[#0f172a] border border-[#334155] text-sm text-slate-100 placeholder-slate-400/60 focus:outline-none focus:border-sky-400">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 rounded-xl bg-[#0f172a] border border-[#334155]">
+                    <code class="text-[11px] sm:text-xs text-sky-300 font-mono break-all">Get-CimInstance Win32_BIOS | Select SerialNumber</code>
+                    <button type="button" class="copy-cmd-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30 hover:bg-sky-500/25 transition" data-cmd="Get-CimInstance Win32_BIOS | Select SerialNumber">Copiar PS</button>
+                </div>
+            </article>
+
+            <!-- Contenedor dinámico de Equipos Adicionales -->
+            <div id="equipos-extra-container" class="space-y-4"></div>
+
+            <!-- Botón para añadir otra computadora / equipo -->
+            <div class="field-card pt-1" data-owner="ti">
+                <button type="button" id="btn-add-equipo" class="w-full py-3.5 px-4 rounded-xl border-2 border-dashed border-indigo-400/50 bg-indigo-500/10 hover:bg-indigo-500/20 hover:border-indigo-400 text-indigo-300 font-bold text-sm transition flex items-center justify-center gap-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+                    </svg>
+                    <span>+ Añadir otra computadora / equipo</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- SECCIÓN 2: ENERGÍA E IMPRESIÓN -->
+        <section class="form-section space-y-4">
+            <div class="flex items-center gap-2.5 pb-2 border-b border-[#334155]">
+                <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 text-xs font-bold border border-emerald-500/30">Sección 2</span>
+                <h2 class="text-base sm:text-lg font-bold text-white">Energía e Impresión</h2>
+            </div>
+
+            <!-- 10. No-Break -->
+            <article class="field-card rounded-xl bg-[#1e293b] border border-[#334155] border-l-4 border-l-[#10b981] p-4 space-y-3" data-owner="sucursal">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-sm sm:text-base font-semibold text-white">
+                        <span class="text-slate-400 mr-1.5">10.</span>
+                        <span class="border-b-2 border-[#10b981] pb-0.5">No-Break ¿Cuántos tienen?</span>
+                    </span>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">🏪 Sucursal</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" class="stepper-btn w-11 h-11 rounded-xl bg-[#0f172a] border border-[#334155] text-lg font-bold text-slate-200 hover:bg-slate-800 transition" data-target="nobreak_cant" data-delta="-1">−</button>
+                    <input type="number" min="0" data-field="nobreak_cant" placeholder="0" class="w-24 h-11 text-center rounded-xl bg-[#0f172a] border border-[#334155] text-base font-bold text-white focus:outline-none focus:border-emerald-500">
+                    <button type="button" class="stepper-btn w-11 h-11 rounded-xl bg-[#0f172a] border border-[#334155] text-lg font-bold text-slate-200 hover:bg-slate-800 transition" data-target="nobreak_cant" data-delta="1">+</button>
+                    <span class="text-xs text-slate-400 ml-2">Usa <strong class="text-slate-200">0</strong> si no tienen</span>
+                </div>
+            </article>
+
+            <!-- 11. IMPRESORA LÁSER (Marca) - Selección múltiple -->
+            <article class="field-card rounded-xl bg-[#1e293b] border border-[#334155] border-l-4 border-l-[#10b981] p-4 space-y-3" data-owner="sucursal">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-sm sm:text-base font-semibold text-white">
+                        <span class="text-slate-400 mr-1.5">11.</span>
+                        <span class="border-b-2 border-[#10b981] pb-0.5">IMPRESORA LÁSER (Marca)</span>
+                    </span>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">🏪 Sucursal</span>
+                </div>
+                <div class="flex flex-wrap gap-2" data-group="imp_laser_marca" data-multi="true">
+                    <button type="button" class="choice-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="imp_laser_marca" data-multi="true" data-value="PANTUM" data-tone="positive">PANTUM</button>
+                    <button type="button" class="choice-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="imp_laser_marca" data-multi="true" data-value="SAMSUNG" data-tone="positive">SAMSUNG</button>
+                    <button type="button" class="choice-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="imp_laser_marca" data-multi="true" data-value="HP" data-tone="positive">HP</button>
+                    <button type="button" class="choice-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="imp_laser_marca" data-multi="true" data-value="BROTHER" data-tone="positive">BROTHER</button>
+                    <button type="button" class="choice-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="imp_laser_marca" data-multi="true" data-value="Otra" data-tone="neutral">Otra</button>
+                    <button type="button" class="choice-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="imp_laser_marca" data-multi="true" data-value="NO CUENTA" data-tone="negative">NO CUENTA</button>
+                </div>
+                <p class="text-[11px] text-slate-400">Selección múltiple: si eliges 2 impresoras y agregas un equipo extra, la 2ª impresora se copiará en la fila del 2° equipo.</p>
+                <div id="sub-laser-otra" class="subpanel">
+                    <div class="subpanel-inner">
+                        <input type="text" data-field="imp_laser_otra" placeholder="Especificar otra marca de impresora láser" class="w-full px-3.5 py-2.5 rounded-xl bg-[#0f172a] border border-[#334155] text-sm text-slate-100 placeholder-slate-400/60 focus:outline-none focus:border-emerald-500">
+                    </div>
+                </div>
+            </article>
+
+            <!-- 12. % TÓNER -->
+            <article class="field-card rounded-xl bg-[#1e293b] border border-[#334155] border-l-4 border-l-[#10b981] p-4 space-y-3" data-owner="sucursal">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-sm sm:text-base font-semibold text-white">
+                        <span class="text-slate-400 mr-1.5">12.</span>
+                        <span class="border-b-2 border-[#10b981] pb-0.5">% TÓNER (¿Tiene tóner?)</span>
+                    </span>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">🏪 Sucursal</span>
+                </div>
+                <div class="flex flex-wrap gap-2" data-group="toner_tiene">
+                    <button type="button" class="choice-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="toner_tiene" data-value="Sí" data-tone="positive">Sí</button>
+                    <button type="button" class="choice-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="toner_tiene" data-value="No" data-tone="negative">No</button>
+                </div>
+                <div id="sub-toner-pct" class="subpanel">
+                    <div class="subpanel-inner">
+                        <div class="flex flex-col sm:flex-row sm:items-center gap-3 p-3 rounded-xl bg-[#0f172a] border border-[#334155]">
+                            <input id="toner-slider" type="range" min="0" max="100" value="50" class="flex-1 cursor-pointer">
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <input id="toner-number" type="number" min="0" max="100" data-field="toner_pct" placeholder="50" class="w-20 px-2.5 py-1.5 text-center rounded-lg bg-[#1e293b] border border-[#334155] text-sm font-bold text-emerald-300 focus:outline-none focus:border-emerald-500">
+                                <span class="text-sm font-bold text-slate-300">%</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </article>
+
+            <!-- 13. MARCA IMPRESORA TÉRMICA - Selección múltiple -->
+            <article class="field-card rounded-xl bg-[#1e293b] border border-[#334155] border-l-4 border-l-[#10b981] p-4 space-y-3" data-owner="sucursal">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-sm sm:text-base font-semibold text-white">
+                        <span class="text-slate-400 mr-1.5">13.</span>
+                        <span class="border-b-2 border-[#10b981] pb-0.5">MARCA IMPRESORA TÉRMICA</span>
+                    </span>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">🏪 Sucursal</span>
+                </div>
+                <div class="flex flex-wrap gap-2" data-group="imp_termica_marca" data-multi="true">
+                    <button type="button" class="choice-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="imp_termica_marca" data-multi="true" data-value="CITIZEN 651" data-tone="positive">CITIZEN 651</button>
+                    <button type="button" class="choice-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="imp_termica_marca" data-multi="true" data-value="CITIZEN 310" data-tone="positive">CITIZEN 310</button>
+                    <button type="button" class="choice-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="imp_termica_marca" data-multi="true" data-value="EPSON" data-tone="positive">EPSON</button>
+                    <button type="button" class="choice-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="imp_termica_marca" data-multi="true" data-value="OKI DATA" data-tone="positive">OKI DATA</button>
+                    <button type="button" class="choice-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="imp_termica_marca" data-multi="true" data-value="EC LINE" data-tone="positive">EC LINE</button>
+                    <button type="button" class="choice-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="imp_termica_marca" data-multi="true" data-value="Otra" data-tone="neutral">Otra</button>
+                    <button type="button" class="choice-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="imp_termica_marca" data-multi="true" data-value="NO CUENTA" data-tone="negative">NO CUENTA</button>
+                </div>
+                <p class="text-[11px] text-slate-400">Selección múltiple: si eliges 2 impresoras y agregas un equipo extra, la 2ª impresora se copiará en la fila del 2° equipo.</p>
+                <div id="sub-termica-otra" class="subpanel">
+                    <div class="subpanel-inner">
+                        <input type="text" data-field="imp_termica_otra" placeholder="Especificar otra marca o modelo de impresora térmica" class="w-full px-3.5 py-2.5 rounded-xl bg-[#0f172a] border border-[#334155] text-sm text-slate-100 placeholder-slate-400/60 focus:outline-none focus:border-emerald-500">
+                    </div>
+                </div>
+            </article>
+
+            <!-- 14. IMPRESORA TÉRMICA FUNCIONAL -->
+            <article class="field-card rounded-xl bg-[#1e293b] border border-[#334155] border-l-4 border-l-[#10b981] p-4 space-y-3" data-owner="sucursal">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-sm sm:text-base font-semibold text-white">
+                        <span class="text-slate-400 mr-1.5">14.</span>
+                        <span class="border-b-2 border-[#10b981] pb-0.5">IMPRESORA TÉRMICA FUNCIONAL</span>
+                    </span>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">🏪 Sucursal</span>
+                </div>
+                <div class="flex flex-wrap gap-2" data-group="imp_termica_funcional">
+                    <button type="button" class="choice-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="imp_termica_funcional" data-value="FUNCIONA" data-tone="positive">FUNCIONA</button>
+                    <button type="button" class="choice-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="imp_termica_funcional" data-value="NO FUNCIONA" data-tone="negative">NO FUNCIONA</button>
+                </div>
+            </article>
+
+            <!-- 15. CALIDAD DE IMPRESIÓN (TÉRMICA) -->
+            <article class="field-card rounded-xl bg-[#1e293b] border border-[#334155] border-l-4 border-l-[#10b981] p-4 space-y-3" data-owner="sucursal">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-sm sm:text-base font-semibold text-white">
+                        <span class="text-slate-400 mr-1.5">15.</span>
+                        <span class="border-b-2 border-[#10b981] pb-0.5">CALIDAD DE IMPRESIÓN (TÉRMICA)</span>
+                    </span>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">🏪 Sucursal</span>
+                </div>
+                <div class="flex flex-wrap gap-2" data-group="imp_termica_calidad">
+                    <button type="button" class="choice-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="imp_termica_calidad" data-value="Buena" data-tone="positive">Buena</button>
+                    <button type="button" class="choice-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="imp_termica_calidad" data-value="Mala" data-tone="negative">Mala</button>
+                </div>
+            </article>
+
+            <!-- 16. IMPRESORA INALÁMBRICA -->
+            <article class="field-card rounded-xl bg-[#1e293b] border border-[#334155] border-l-4 border-l-[#10b981] p-4 space-y-3" data-owner="sucursal">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-sm sm:text-base font-semibold text-white">
+                        <span class="text-slate-400 mr-1.5">16.</span>
+                        <span class="border-b-2 border-[#10b981] pb-0.5">IMPRESORA INALÁMBRICA</span>
+                    </span>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">🏪 Sucursal</span>
+                </div>
+                <div class="flex flex-wrap gap-2" data-group="imp_inalambrica">
+                    <button type="button" class="choice-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="imp_inalambrica" data-value="Sí" data-tone="positive">Sí</button>
+                    <button type="button" class="choice-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="imp_inalambrica" data-value="No" data-tone="negative">No</button>
+                </div>
+                <div id="sub-imp-inalambrica" class="subpanel">
+                    <div class="subpanel-inner">
+                        <input type="text" data-field="imp_inalambrica_modelo" placeholder="Marca / Modelo (ej. EPSON TV30III)" class="w-full px-3.5 py-2.5 rounded-xl bg-[#0f172a] border border-[#334155] text-sm text-slate-100 placeholder-slate-400/60 focus:outline-none focus:border-emerald-500">
+                    </div>
+                </div>
+            </article>
+
+            <!-- 16b. IMPRESORA TÉRMICA FUNCIONAL (Inalámbrica) -->
+            <article class="field-card rounded-xl bg-[#1e293b] border border-[#334155] border-l-4 border-l-[#10b981] p-4 space-y-3" data-owner="sucursal">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-sm sm:text-base font-semibold text-white">
+                        <span class="text-slate-400 mr-1.5">16b.</span>
+                        <span class="border-b-2 border-[#10b981] pb-0.5">IMPRESORA TÉRMICA FUNCIONAL (Inalámbrica)</span>
+                    </span>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">🏪 Sucursal</span>
+                </div>
+                <div class="flex flex-wrap gap-2" data-group="imp_inalambrica_estado">
+                    <button type="button" class="choice-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="imp_inalambrica_estado" data-value="FUNCIONA" data-tone="positive">FUNCIONA</button>
+                    <button type="button" class="choice-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="imp_inalambrica_estado" data-value="NO FUNCIONA" data-tone="negative">NO FUNCIONA</button>
+                    <button type="button" class="choice-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="imp_inalambrica_estado" data-value="N/A" data-tone="neutral">N/A</button>
+                </div>
+            </article>
+        </section>
+
+        <!-- SECCIÓN 3: CONECTIVIDAD Y RED -->
+        <section class="form-section space-y-4">
+            <div class="flex items-center gap-2.5 pb-2 border-b border-[#334155]">
+                <span class="px-2.5 py-1 rounded-lg bg-sky-500/15 text-sky-300 text-xs font-bold border border-sky-500/30">Sección 3</span>
+                <h2 class="text-base sm:text-lg font-bold text-white">Conectividad y Red</h2>
+            </div>
+
+            <!-- 17. CONEXIÓN WIFI -->
+            <article class="field-card rounded-xl bg-[#1e293b] border border-[#334155] border-l-4 border-l-[#38bdf8] p-4 space-y-3" data-owner="ti">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-sm sm:text-base font-semibold text-white">
+                        <span class="text-slate-400 mr-1.5">17.</span>
+                        <span class="border-b-2 border-[#38bdf8] pb-0.5">CONEXIÓN WIFI</span>
+                    </span>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30">💻 Validación TI</span>
+                </div>
+                <div class="flex flex-wrap gap-2" data-group="wifi_estado">
+                    <button type="button" class="choice-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="wifi_estado" data-value="CABLE" data-tone="info">CABLE</button>
+                    <button type="button" class="choice-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="wifi_estado" data-value="WIFI" data-tone="positive">WIFI</button>
+                    <button type="button" class="choice-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="wifi_estado" data-value="BAM" data-tone="warning">BAM</button>
+                    <button type="button" class="choice-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="wifi_estado" data-value="STEREN" data-tone="info">STEREN</button>
+                    <button type="button" class="choice-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="wifi_estado" data-value="Otro" data-tone="neutral">Otro</button>
+                </div>
+                <input type="text" data-field="wifi_nota" placeholder="Detalle opcional (ej. adaptador USB, SSID)" class="w-full px-3.5 py-2.5 rounded-xl bg-[#0f172a] border border-[#334155] text-sm text-slate-100 placeholder-slate-400/60 focus:outline-none focus:border-sky-400">
+            </article>
+
+            <!-- 18. INTERNET -->
+            <article class="field-card rounded-xl bg-[#1e293b] border border-[#334155] border-l-4 border-l-[#38bdf8] p-4 space-y-3" data-owner="ti">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-sm sm:text-base font-semibold text-white">
+                        <span class="text-slate-400 mr-1.5">18.</span>
+                        <span class="border-b-2 border-[#38bdf8] pb-0.5">INTERNET</span>
+                    </span>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30">💻 Validación TI</span>
+                </div>
+                <div class="flex flex-wrap gap-2" data-group="internet_estado">
+                    <button type="button" class="choice-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="internet_estado" data-value="ESTABLE" data-tone="positive">ESTABLE</button>
+                    <button type="button" class="choice-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="internet_estado" data-value="INTERMITENTE" data-tone="warning">INTERMITENTE</button>
+                    <button type="button" class="choice-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="internet_estado" data-value="SIN INTERNET" data-tone="negative">SIN INTERNET</button>
+                </div>
+            </article>
+
+            <!-- 19 y 20. ANCHO DE BANDA DESCARGA y SUBIDA -->
+            <article class="field-card rounded-xl bg-[#1e293b] border border-[#334155] border-l-4 border-l-[#38bdf8] p-4 space-y-4" data-owner="ti">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-sm sm:text-base font-semibold text-white">
+                        <span class="text-slate-400 mr-1.5">19 y 20.</span>
+                        <span class="border-b-2 border-[#38bdf8] pb-0.5">ANCHO DE BANDA DESCARGA y SUBIDA</span>
+                    </span>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30">💻 Validación TI</span>
+                </div>
+
+                <!-- Caja destacada Speedtest -->
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3 rounded-xl bg-sky-500/10 border border-sky-400/30">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <svg class="w-4 h-4 text-sky-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m13.35-.622l1.757-1.757a4.5 4.5 0 00-6.364-6.364l-4.5 4.5a4.5 4.5 0 001.242 7.244"/></svg>
+                        <code class="text-xs sm:text-sm font-mono text-sky-200 truncate">https://www.speedtest.net/es</code>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button type="button" class="copy-cmd-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-500/20 text-sky-200 border border-sky-400/40 hover:bg-sky-500/30 transition" data-cmd="https://www.speedtest.net/es">Copiar enlace</button>
+                        <a href="https://www.speedtest.net/es" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#0f172a] text-slate-200 border border-[#334155] hover:bg-slate-800 transition">Abrir ↗</a>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="space-y-1.5">
+                        <label for="input-descarga" class="block text-xs font-semibold text-slate-300">19. Descarga (Mbps)</label>
+                        <input id="input-descarga" type="text" inputmode="decimal" data-field="bw_descarga" placeholder="Ej. 198.25" class="w-full px-3.5 py-2.5 rounded-xl bg-[#0f172a] border border-[#334155] text-sm text-slate-100 placeholder-slate-400/60 focus:outline-none focus:border-sky-400">
+                    </div>
+                    <div class="space-y-1.5">
+                        <label for="input-subida" class="block text-xs font-semibold text-slate-300">20. Subida (Mbps)</label>
+                        <input id="input-subida" type="text" inputmode="decimal" data-field="bw_subida" placeholder="Ej. 206.09" class="w-full px-3.5 py-2.5 rounded-xl bg-[#0f172a] border border-[#334155] text-sm text-slate-100 placeholder-slate-400/60 focus:outline-none focus:border-sky-400">
+                    </div>
+                </div>
+            </article>
+
+            <!-- 21. BAM -->
+            <article class="field-card rounded-xl bg-[#1e293b] border border-[#334155] border-l-4 border-l-[#10b981] p-4 space-y-3" data-owner="sucursal">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-sm sm:text-base font-semibold text-white">
+                        <span class="text-slate-400 mr-1.5">21.</span>
+                        <span class="border-b-2 border-[#10b981] pb-0.5">BAM</span>
+                    </span>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">🏪 Sucursal</span>
+                </div>
+                <div class="flex flex-wrap gap-2" data-group="bam_tiene">
+                    <button type="button" class="choice-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="bam_tiene" data-value="SI" data-tone="positive">SI</button>
+                    <button type="button" class="choice-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="bam_tiene" data-value="NO" data-tone="negative">NO</button>
+                </div>
+                <div id="sub-bam-funciona" class="subpanel">
+                    <div class="subpanel-inner">
+                        <div class="p-3 rounded-xl bg-[#0f172a] border border-[#334155] space-y-2">
+                            <span class="block text-xs font-semibold text-slate-300">¿Funciona?</span>
+                            <div class="flex flex-wrap gap-2" data-group="bam_funciona">
+                                <button type="button" class="choice-btn px-4 py-1.5 rounded-lg text-xs font-semibold border border-[#334155] bg-[#1e293b] text-slate-300 hover:bg-slate-800 transition" data-group="bam_funciona" data-value="FUNCIONA" data-tone="positive">FUNCIONA</button>
+                                <button type="button" class="choice-btn px-4 py-1.5 rounded-lg text-xs font-semibold border border-[#334155] bg-[#1e293b] text-slate-300 hover:bg-slate-800 transition" data-group="bam_funciona" data-value="NO FUNCIONA" data-tone="negative">NO FUNCIONA</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </article>
+        </section>
+
+        <!-- SECCIÓN 4: TELEFONÍA Y TERMINALES DE COBRO -->
+        <section class="form-section space-y-4">
+            <div class="flex items-center gap-2.5 pb-2 border-b border-[#334155]">
+                <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 text-xs font-bold border border-emerald-500/30">Sección 4</span>
+                <h2 class="text-base sm:text-lg font-bold text-white">Telefonía y Terminales de Cobro</h2>
+            </div>
+
+            <!-- 22. LÍNEA TELEFÓNICA -->
+            <article class="field-card rounded-xl bg-[#1e293b] border border-[#334155] border-l-4 border-l-[#10b981] p-4 space-y-3" data-owner="sucursal">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-sm sm:text-base font-semibold text-white">
+                        <span class="text-slate-400 mr-1.5">22.</span>
+                        <span class="border-b-2 border-[#10b981] pb-0.5">LÍNEA TELEFÓNICA</span>
+                    </span>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">🏪 Sucursal</span>
+                </div>
+                <div class="flex flex-wrap gap-2" data-group="linea_tel">
+                    <button type="button" class="choice-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="linea_tel" data-value="ESTABLE" data-tone="positive">ESTABLE</button>
+                    <button type="button" class="choice-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="linea_tel" data-value="INTERMITENTE" data-tone="warning">INTERMITENTE</button>
+                    <button type="button" class="choice-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="linea_tel" data-value="NO CUENTA" data-tone="negative">NO CUENTA</button>
+                </div>
+            </article>
+
+            <!-- 23. TELÉFONO FÍSICO -->
+            <article class="field-card rounded-xl bg-[#1e293b] border border-[#334155] border-l-4 border-l-[#10b981] p-4 space-y-3" data-owner="sucursal">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-sm sm:text-base font-semibold text-white">
+                        <span class="text-slate-400 mr-1.5">23.</span>
+                        <span class="border-b-2 border-[#10b981] pb-0.5">TELÉFONO FÍSICO</span>
+                    </span>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">🏪 Sucursal</span>
+                </div>
+                <div class="flex flex-wrap gap-2" data-group="tel_fisico">
+                    <button type="button" class="choice-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="tel_fisico" data-value="BUEN ESTADO" data-tone="positive">BUEN ESTADO</button>
+                    <button type="button" class="choice-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="tel_fisico" data-value="MAL ESTADO" data-tone="negative">MAL ESTADO</button>
+                    <button type="button" class="choice-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="tel_fisico" data-value="SIN EQUIPO" data-tone="neutral">SIN EQUIPO</button>
+                </div>
+            </article>
+
+            <!-- 24. TERMINAL ALÁMBRICA -->
+            <article class="field-card rounded-xl bg-[#1e293b] border border-[#334155] border-l-4 border-l-[#10b981] p-4 space-y-3" data-owner="sucursal">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-sm sm:text-base font-semibold text-white">
+                        <span class="text-slate-400 mr-1.5">24.</span>
+                        <span class="border-b-2 border-[#10b981] pb-0.5">TERMINAL ALÁMBRICA</span>
+                    </span>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">🏪 Sucursal</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" class="stepper-btn w-11 h-11 rounded-xl bg-[#0f172a] border border-[#334155] text-lg font-bold text-slate-200 hover:bg-slate-800 transition" data-target="term_alambrica" data-delta="-1">−</button>
+                    <input type="number" min="0" data-field="term_alambrica" placeholder="0" class="w-24 h-11 text-center rounded-xl bg-[#0f172a] border border-[#334155] text-base font-bold text-white focus:outline-none focus:border-emerald-500">
+                    <button type="button" class="stepper-btn w-11 h-11 rounded-xl bg-[#0f172a] border border-[#334155] text-lg font-bold text-slate-200 hover:bg-slate-800 transition" data-target="term_alambrica" data-delta="1">+</button>
+                    <span class="text-xs text-slate-400 ml-1">0 = sin terminal</span>
+                    <span id="badge-term-alambrica-zero" class="hidden px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/35">Se registrará como: SIN TERMINAL</span>
+                </div>
+            </article>
+
+            <!-- 25. TERMINAL INALÁMBRICA -->
+            <article class="field-card rounded-xl bg-[#1e293b] border border-[#334155] border-l-4 border-l-[#10b981] p-4 space-y-3" data-owner="sucursal">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-sm sm:text-base font-semibold text-white">
+                        <span class="text-slate-400 mr-1.5">25.</span>
+                        <span class="border-b-2 border-[#10b981] pb-0.5">TERMINAL INALÁMBRICA</span>
+                    </span>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">🏪 Sucursal</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" class="stepper-btn w-11 h-11 rounded-xl bg-[#0f172a] border border-[#334155] text-lg font-bold text-slate-200 hover:bg-slate-800 transition" data-target="term_inalambrica" data-delta="-1">−</button>
+                    <input type="number" min="0" data-field="term_inalambrica" placeholder="0" class="w-24 h-11 text-center rounded-xl bg-[#0f172a] border border-[#334155] text-base font-bold text-white focus:outline-none focus:border-emerald-500">
+                    <button type="button" class="stepper-btn w-11 h-11 rounded-xl bg-[#0f172a] border border-[#334155] text-lg font-bold text-slate-200 hover:bg-slate-800 transition" data-target="term_inalambrica" data-delta="1">+</button>
+                    <span class="text-xs text-slate-400 ml-1">0 = sin terminal</span>
+                    <span id="badge-term-inalambrica-zero" class="hidden px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/35">Se registrará como: SIN TERMINAL</span>
+                </div>
+            </article>
+
+            <!-- 26. COBRO CON AMEX EN T. INALÁMBRICA -->
+            <article class="field-card rounded-xl bg-[#1e293b] border border-[#334155] border-l-4 border-l-[#10b981] p-4 space-y-3" data-owner="sucursal">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-sm sm:text-base font-semibold text-white">
+                        <span class="text-slate-400 mr-1.5">26.</span>
+                        <span class="border-b-2 border-[#10b981] pb-0.5">COBRO CON AMEX EN T. INALÁMBRICA</span>
+                    </span>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">🏪 Sucursal</span>
+                </div>
+                <div class="flex flex-wrap gap-2" data-group="amex_inalambrica">
+                    <button type="button" class="choice-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="amex_inalambrica" data-value="SI" data-tone="positive">SI</button>
+                    <button type="button" class="choice-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="amex_inalambrica" data-value="NO" data-tone="negative">NO</button>
+                    <button type="button" class="choice-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="amex_inalambrica" data-value="N/A" data-tone="neutral">N/A</button>
+                </div>
+            </article>
+
+            <!-- 27. TERMINAL CLIP -->
+            <article class="field-card rounded-xl bg-[#1e293b] border border-[#334155] border-l-4 border-l-[#10b981] p-4 space-y-3" data-owner="sucursal">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-sm sm:text-base font-semibold text-white">
+                        <span class="text-slate-400 mr-1.5">27.</span>
+                        <span class="border-b-2 border-[#10b981] pb-0.5">TERMINAL CLIP</span>
+                    </span>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">🏪 Sucursal</span>
+                </div>
+                <div class="flex flex-wrap gap-2" data-group="clip_tiene">
+                    <button type="button" class="choice-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="clip_tiene" data-value="SI" data-tone="positive">SI</button>
+                    <button type="button" class="choice-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="clip_tiene" data-value="NO" data-tone="negative">NO</button>
+                </div>
+                <div id="sub-clip-funciona" class="subpanel">
+                    <div class="subpanel-inner">
+                        <div class="p-3 rounded-xl bg-[#0f172a] border border-[#334155] space-y-2">
+                            <span class="block text-xs font-semibold text-slate-300">¿Funciona?</span>
+                            <div class="flex flex-wrap gap-2" data-group="clip_funciona">
+                                <button type="button" class="choice-btn px-4 py-1.5 rounded-lg text-xs font-semibold border border-[#334155] bg-[#1e293b] text-slate-300 hover:bg-slate-800 transition" data-group="clip_funciona" data-value="FUNCIONA" data-tone="positive">FUNCIONA</button>
+                                <button type="button" class="choice-btn px-4 py-1.5 rounded-lg text-xs font-semibold border border-[#334155] bg-[#1e293b] text-slate-300 hover:bg-slate-800 transition" data-group="clip_funciona" data-value="NO FUNCIONA" data-tone="negative">NO FUNCIONA</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </article>
+        </section>
+
+        <!-- SECCIÓN 5: BIOMÉTRICO -->
+        <section class="form-section space-y-4">
+            <div class="flex items-center gap-2.5 pb-2 border-b border-[#334155]">
+                <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 text-xs font-bold border border-emerald-500/30">Sección 5</span>
+                <h2 class="text-base sm:text-lg font-bold text-white">Biométrico</h2>
+            </div>
+
+            <!-- 28. BIOMÉTRICO INSTALADO -->
+            <article class="field-card rounded-xl bg-[#1e293b] border border-[#334155] border-l-4 border-l-[#10b981] p-4 space-y-3" data-owner="sucursal">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-sm sm:text-base font-semibold text-white">
+                        <span class="text-slate-400 mr-1.5">28.</span>
+                        <span class="border-b-2 border-[#10b981] pb-0.5">BIOMÉTRICO INSTALADO</span>
+                    </span>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">🏪 Sucursal</span>
+                </div>
+                <div class="flex flex-wrap gap-2" data-group="biometrico_tiene">
+                    <button type="button" class="choice-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="biometrico_tiene" data-value="SI" data-tone="positive">SI</button>
+                    <button type="button" class="choice-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="biometrico_tiene" data-value="NO" data-tone="negative">NO</button>
+                </div>
+                <div id="sub-biometrico-funciona" class="subpanel">
+                    <div class="subpanel-inner">
+                        <div class="p-3 rounded-xl bg-[#0f172a] border border-[#334155] space-y-2">
+                            <span class="block text-xs font-semibold text-slate-300">¿Funciona el lector?</span>
+                            <div class="flex flex-wrap gap-2" data-group="biometrico_funciona">
+                                <button type="button" class="choice-btn px-4 py-1.5 rounded-lg text-xs font-semibold border border-[#334155] bg-[#1e293b] text-slate-300 hover:bg-slate-800 transition" data-group="biometrico_funciona" data-value="FUNCIONA" data-tone="positive">FUNCIONA</button>
+                                <button type="button" class="choice-btn px-4 py-1.5 rounded-lg text-xs font-semibold border border-[#334155] bg-[#1e293b] text-slate-300 hover:bg-slate-800 transition" data-group="biometrico_funciona" data-value="NO FUNCIONA" data-tone="negative">NO FUNCIONA</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </article>
+
+            <!-- 29. USUARIOS DADOS DE ALTA (Huella) -->
+            <article class="field-card rounded-xl bg-[#1e293b] border border-[#334155] border-l-4 border-l-[#10b981] p-4 space-y-3" data-owner="sucursal">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-sm sm:text-base font-semibold text-white">
+                        <span class="text-slate-400 mr-1.5">29.</span>
+                        <span class="border-b-2 border-[#10b981] pb-0.5">USUARIOS DADOS DE ALTA (Huella)</span>
+                    </span>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">🏪 Sucursal</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" class="stepper-btn w-11 h-11 rounded-xl bg-[#0f172a] border border-[#334155] text-lg font-bold text-slate-200 hover:bg-slate-800 transition" data-target="biometrico_usuarios" data-delta="-1">−</button>
+                    <input type="number" min="0" data-field="biometrico_usuarios" placeholder="0" class="w-24 h-11 text-center rounded-xl bg-[#0f172a] border border-[#334155] text-base font-bold text-white focus:outline-none focus:border-emerald-500">
+                    <button type="button" class="stepper-btn w-11 h-11 rounded-xl bg-[#0f172a] border border-[#334155] text-lg font-bold text-slate-200 hover:bg-slate-800 transition" data-target="biometrico_usuarios" data-delta="1">+</button>
+                </div>
+            </article>
+        </section>
+
+        <!-- SECCIÓN 6: UBICACIÓN, PANTALLAS Y CIERRE -->
+        <section class="form-section space-y-4">
+            <div class="flex items-center gap-2.5 pb-2 border-b border-[#334155]">
+                <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 text-xs font-bold border border-emerald-500/30">Sección 6</span>
+                <h2 class="text-base sm:text-lg font-bold text-white">Ubicación, Pantallas y Cierre</h2>
+            </div>
+
+            <!-- 30. UBICACIÓN -->
+            <article class="field-card rounded-xl bg-[#1e293b] border border-[#334155] border-l-4 border-l-[#10b981] p-4 space-y-3" data-owner="sucursal">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-sm sm:text-base font-semibold text-white">
+                        <span class="text-slate-400 mr-1.5">30.</span>
+                        <span class="border-b-2 border-[#10b981] pb-0.5">UBICACIÓN</span>
+                    </span>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">🏪 Sucursal</span>
+                </div>
+                <div class="flex flex-wrap gap-2" data-group="ubicacion">
+                    <button type="button" class="choice-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="ubicacion" data-value="PLAZA" data-tone="info">PLAZA</button>
+                    <button type="button" class="choice-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="ubicacion" data-value="PIE DE CALLE" data-tone="info">PIE DE CALLE</button>
+                </div>
+            </article>
+
+            <!-- 31. GETIN -->
+            <article class="field-card rounded-xl bg-[#1e293b] border border-[#334155] border-l-4 border-l-[#10b981] p-4 space-y-3" data-owner="sucursal">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-sm sm:text-base font-semibold text-white">
+                        <span class="text-slate-400 mr-1.5">31.</span>
+                        <span class="border-b-2 border-[#10b981] pb-0.5">GETIN</span>
+                    </span>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">🏪 Sucursal</span>
+                </div>
+                <div class="flex flex-wrap gap-2" data-group="getin">
+                    <button type="button" class="choice-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="getin" data-value="ENCENDIDA" data-tone="positive">ENCENDIDA</button>
+                    <button type="button" class="choice-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="getin" data-value="APAGADA" data-tone="warning">APAGADA</button>
+                    <button type="button" class="choice-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="getin" data-value="NO CUENTA" data-tone="neutral">NO CUENTA</button>
+                </div>
+            </article>
+
+            <!-- 32. MUPI -->
+            <article class="field-card rounded-xl bg-[#1e293b] border border-[#334155] border-l-4 border-l-[#10b981] p-4 space-y-3" data-owner="sucursal">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-sm sm:text-base font-semibold text-white">
+                        <span class="text-slate-400 mr-1.5">32.</span>
+                        <span class="border-b-2 border-[#10b981] pb-0.5">MUPI</span>
+                    </span>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">🏪 Sucursal</span>
+                </div>
+                <div class="flex flex-wrap gap-2" data-group="mupi">
+                    <button type="button" class="choice-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="mupi" data-value="ACTUALIZADA" data-tone="positive">ACTUALIZADA</button>
+                    <button type="button" class="choice-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="mupi" data-value="NO ACTUALIZADA" data-tone="warning">NO ACTUALIZADA</button>
+                    <button type="button" class="choice-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="mupi" data-value="NO CUENTA" data-tone="neutral">NO CUENTA</button>
+                </div>
+            </article>
+
+            <!-- 33. VIDEO WALL -->
+            <article class="field-card rounded-xl bg-[#1e293b] border border-[#334155] border-l-4 border-l-[#10b981] p-4 space-y-3" data-owner="sucursal">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-sm sm:text-base font-semibold text-white">
+                        <span class="text-slate-400 mr-1.5">33.</span>
+                        <span class="border-b-2 border-[#10b981] pb-0.5">VIDEO WALL</span>
+                    </span>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">🏪 Sucursal</span>
+                </div>
+                <div class="flex flex-wrap gap-2" data-group="videowall">
+                    <button type="button" class="choice-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="videowall" data-value="ACTUALIZADA" data-tone="positive">ACTUALIZADA</button>
+                    <button type="button" class="choice-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="videowall" data-value="NO ACTUALIZADA" data-tone="warning">NO ACTUALIZADA</button>
+                    <button type="button" class="choice-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="videowall" data-value="NO CUENTA" data-tone="neutral">NO CUENTA</button>
+                </div>
+            </article>
+
+            <!-- 34. PANTALLA XIKU -->
+            <article class="field-card rounded-xl bg-[#1e293b] border border-[#334155] border-l-4 border-l-[#10b981] p-4 space-y-3" data-owner="sucursal">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-sm sm:text-base font-semibold text-white">
+                        <span class="text-slate-400 mr-1.5">34.</span>
+                        <span class="border-b-2 border-[#10b981] pb-0.5">PANTALLA XIKU</span>
+                    </span>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">🏪 Sucursal</span>
+                </div>
+                <div class="flex flex-wrap gap-2" data-group="xiku">
+                    <button type="button" class="choice-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="xiku" data-value="ACTUALIZADA" data-tone="positive">ACTUALIZADA</button>
+                    <button type="button" class="choice-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="xiku" data-value="NO ACTUALIZADA" data-tone="warning">NO ACTUALIZADA</button>
+                    <button type="button" class="choice-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#334155] bg-[#0f172a] text-slate-300 hover:bg-slate-800 transition" data-group="xiku" data-value="NO CUENTA" data-tone="neutral">NO CUENTA</button>
+                </div>
+            </article>
+
+            <!-- 35. OBSERVACIONES -->
+            <article class="field-card rounded-xl bg-[#1e293b] border border-[#334155] border-l-4 border-l-[#10b981] p-4 space-y-3" data-owner="sucursal">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <label for="input-observaciones" class="text-sm sm:text-base font-semibold text-white">
+                        <span class="text-slate-400 mr-1.5">35.</span>
+                        <span class="border-b-2 border-[#10b981] pb-0.5">OBSERVACIONES</span>
+                    </label>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">🏪 Sucursal</span>
+                </div>
+                <textarea id="input-observaciones" rows="4" data-field="observaciones" placeholder="Si algún dispositivo no está disponible, no funciona o presenta alguna falla, favor de indicarlo." class="w-full px-3.5 py-2.5 rounded-xl bg-[#0f172a] border border-[#334155] text-sm text-slate-100 placeholder-slate-400/60 focus:outline-none focus:border-emerald-500 resize-y"></textarea>
+            </article>
+
+            <!-- 36. Celular de Tienda -->
+            <article class="field-card rounded-xl bg-[#1e293b] border border-[#334155] border-l-4 border-l-[#10b981] p-4 space-y-3" data-owner="sucursal">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <label for="input-celular" class="text-sm sm:text-base font-semibold text-white">
+                        <span class="text-slate-400 mr-1.5">36.</span>
+                        <span class="border-b-2 border-[#10b981] pb-0.5">Celular de Tienda</span>
+                    </label>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">🏪 Sucursal</span>
+                </div>
+                <input id="input-celular" type="tel" data-field="celular_tienda" placeholder="Ej. 5558255683" class="w-full px-3.5 py-2.5 rounded-xl bg-[#0f172a] border border-[#334155] text-sm text-slate-100 placeholder-slate-400/60 focus:outline-none focus:border-emerald-500">
+            </article>
+        </section>
+
+        <!-- Pie de página con acciones replicadas -->
+        <footer class="pt-4 pb-10 border-t border-[#334155] space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <p class="text-xs text-slate-400">Todos los cambios se guardan automáticamente en este navegador.</p>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" id="btn-copy-ps-bottom" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/35 hover:bg-sky-500/25 transition">Copiar PowerShell</button>
+                    <button type="button" id="btn-copy-summary-bottom" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#1e293b] text-slate-200 border border-[#334155] hover:bg-slate-700 transition">Copiar Resumen</button>
+                    <button type="button" id="btn-copy-excel-bottom" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 hover:bg-emerald-500/25 transition">
+                        <span class="excel-main-label">Copiar Fila Excel</span>
+                    </button>
+                    <div id="footer-extra-excel-btns" class="hidden flex-wrap items-center gap-2"></div>
+                    <button type="button" id="btn-reset-bottom" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/35 hover:bg-rose-500/25 transition">Reiniciar</button>
+                </div>
+            </div>
+        </footer>
+    </main>
+
+    <!-- Modal de confirmación de reinicio -->
+    <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+        <div class="w-full max-w-md rounded-2xl bg-[#1e293b] border border-[#334155] shadow-2xl p-6 space-y-5">
+            <div class="flex items-start gap-3.5">
+                <div class="w-10 h-10 rounded-xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5 text-rose-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h3 class="text-base font-bold text-white">¿Reiniciar toda la validación?</h3>
+                    <p class="text-sm text-slate-300 mt-1">Se borrarán todos los datos guardados en localStorage, incluyendo los equipos adicionales, y se restablecerán todos los campos.</p>
+                </div>
+            </div>
+            <div class="flex items-center justify-end gap-2.5 pt-2">
+                <button type="button" id="btn-cancel-reset" class="px-4 py-2 rounded-xl text-sm font-semibold bg-[#0f172a] text-slate-300 border border-[#334155] hover:bg-slate-800 transition">Cancelar</button>
+                <button type="button" id="btn-confirm-reset" class="px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 text-white hover:bg-rose-500 transition">Sí, reiniciar todo</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notificación Toast flotante -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-3 transition-all duration-200">
+        <div class="px-4 py-3 rounded-xl bg-[#1e293b] border border-emerald-500/40 shadow-xl shadow-black/40 flex items-center gap-2.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span id="toast-msg" class="text-xs sm:text-sm font-semibold text-white">Copiado al portapapeles</span>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const STORAGE_KEY = 'devlyn_validacion_integral_v5';
+            let memoryFallback = null;
+            let toastTimer = null;
+
+            // Estructura de un equipo adicional
+            function createExtraEquipo() {
+                return {
+                    id: 'eq_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+                    nombre_equipo: '',
+                    global_protect: '',
+                    so_tipo: '',
+                    so_version: '',
+                    eset: '',
+                    dominio_estado: '',
+                    ram_opcion: '',
+                    ram_otra: '',
+                    pc_marca: '',
+                    pc_modelo: '',
+                    serie_equipo: ''
+                };
+            }
+
+            // Estado inicial por defecto
+            function getDefaultState() {
+                return {
+                    atendio: '',
+                    nombre_equipo: '',
+                    global_protect: '',
+                    so_tipo: '',
+                    so_version: '',
+                    eset: '',
+                    dominio_estado: '',
+                    dominio_nombre: '',
+                    ram_opcion: '',
+                    ram_otra: '',
+                    pc_marca: '',
+                    pc_modelo: '',
+                    serie_equipo: '',
+                    equipos_extra: [],
+                    nobreak_cant: '',
+                    imp_laser_marca: [],
+                    imp_laser_otra: '',
+                    toner_tiene: '',
+                    toner_pct: '50',
+                    imp_termica_marca: [],
+                    imp_termica_otra: '',
+                    imp_termica_funcional: '',
+                    imp_termica_calidad: '',
+                    imp_inalambrica: '',
+                    imp_inalambrica_modelo: '',
+                    imp_inalambrica_estado: '',
+                    wifi_estado: '',
+                    wifi_nota: '',
+                    internet_estado: '',
+                    bw_descarga: '',
+                    bw_subida: '',
+                    bam_tiene: '',
+                    bam_funciona: '',
+                    linea_tel: '',
+                    tel_fisico: '',
+                    term_alambrica: '',
+                    term_inalambrica: '',
+                    amex_inalambrica: '',
+                    clip_tiene: '',
+                    clip_funciona: '',
+                    biometrico_tiene: '',
+                    biometrico_funciona: '',
+                    biometrico_usuarios: '',
+                    ubicacion: '',
+                    getin: '',
+                    mupi: '',
+                    videowall: '',
+                    xiku: '',
+                    observaciones: '',
+                    celular_tienda: '',
+                    active_filter: 'all'
+                };
+            }
+
+            // Normalizar estado cargado
+            function normalizeState(obj) {
+                if (!Array.isArray(obj.imp_laser_marca)) {
+                    obj.imp_laser_marca = typeof obj.imp_laser_marca === 'string' && obj.imp_laser_marca.trim() ? [obj.imp_laser_marca.trim()] : [];
+                }
+                if (!Array.isArray(obj.imp_termica_marca)) {
+                    obj.imp_termica_marca = typeof obj.imp_termica_marca === 'string' && obj.imp_termica_marca.trim() ? [obj.imp_termica_marca.trim()] : [];
+                }
+                if (!Array.isArray(obj.equipos_extra)) {
+                    obj.equipos_extra = [];
+                }
+                if (obj.imp_termica_calidad !== 'Buena' && obj.imp_termica_calidad !== 'Mala') {
+                    obj.imp_termica_calidad = '';
+                }
+                return obj;
+            }
+
+            // Cargar estado con try/catch y respaldo en memoria
+            function loadState() {
+                const defaults = getDefaultState();
+                try {
+                    const raw = window.localStorage.getItem(STORAGE_KEY);
+                    if (raw) {
+                        return normalizeState(Object.assign(defaults, JSON.parse(raw)));
+                    }
+                } catch (err) {
+                    if (memoryFallback) {
+                        return normalizeState(Object.assign(defaults, memoryFallback));
+                    }
+                }
+                return defaults;
+            }
+
+            // Guardar estado con try/catch y respaldo en memoria
+            function saveState() {
+                try {
+                    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                } catch (err) {
+                    memoryFallback = JSON.parse(JSON.stringify(state));
+                }
+            }
+
+            let state = loadState();
+
+            // Mostrar toast
+            function showToast(message) {
+                const toast = document.getElementById('toast');
+                const toastMsg = document.getElementById('toast-msg');
+                toastMsg.textContent = message;
+                toast.classList.remove('opacity-0', 'translate-y-3');
+                toast.classList.add('opacity-100', 'translate-y-0');
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => {
+                    toast.classList.add('opacity-0', 'translate-y-3');
+                    toast.classList.remove('opacity-100', 'translate-y-0');
+                }, 2600);
+            }
+
+            // Copiar al portapapeles con fallback para iframes
+            function copyToClipboard(text, successMsg) {
+                try {
+                    const ta = document.createElement('textarea');
+                    ta.value = text;
+                    ta.setAttribute('readonly', '');
+                    ta.style.position = 'fixed';
+                    ta.style.top = '-9999px';
+                    ta.style.left = '-9999px';
+                    document.body.appendChild(ta);
+                    ta.select();
+                    ta.setSelectionRange(0, text.length);
+                    const ok = document.execCommand('copy');
+                    document.body.removeChild(ta);
+                    if (ok) {
+                        showToast(successMsg);
+                        return;
+                    }
+                } catch (err) {
+                    // Continuar al fallback moderno
+                }
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(text)
+                        .then(() => showToast(successMsg))
+                        .catch(() => showToast('No se pudo copiar automáticamente'));
+                } else {
+                    showToast('No se pudo copiar automáticamente');
+                }
+            }
+
+            // Escapar texto para HTML
+            function escapeHtml(str) {
+                return String(str || '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;');
+            }
+
+            // Limpiar texto para exportación
+            const clean = v => (v === undefined || v === null) ? '' : String(v).replace(/[\t\r\n]+/g, ' ').trim();
+
+            // Formatear cantidad de terminal: 0 -> SIN TERMINAL, >0 -> número tal cual, vacío -> vacío
+            function formatTerminalValue(rawVal) {
+                const str = clean(rawVal);
+                if (str === '') return '';
+                const num = Number(str);
+                if (!Number.isNaN(num) && num === 0) {
+                    return 'SIN TERMINAL';
+                }
+                return str;
+            }
+
+            // Actualizar etiquetas visuales de confirmación para Terminal Alámbrica e Inalámbrica en 0
+            function syncTerminalZeroBadges() {
+                const badgeAlambrica = document.getElementById('badge-term-alambrica-zero');
+                const badgeInalambrica = document.getElementById('badge-term-inalambrica-zero');
+                if (badgeAlambrica) {
+                    const isZeroA = clean(state.term_alambrica) !== '' && Number(clean(state.term_alambrica)) === 0;
+                    badgeAlambrica.classList.toggle('hidden', !isZeroA);
+                }
+                if (badgeInalambrica) {
+                    const isZeroI = clean(state.term_inalambrica) !== '' && Number(clean(state.term_inalambrica)) === 0;
+                    badgeInalambrica.classList.toggle('hidden', !isZeroI);
+                }
+            }
+
+            // Obtener lista resuelta de impresoras seleccionadas (excluyendo NO CUENTA)
+            function getResolvedPrinters(arr, otraText) {
+                if (!Array.isArray(arr) || !arr.length) return [];
+                const otraClean = clean(otraText);
+                return arr
+                    .filter(item => item !== 'NO CUENTA')
+                    .map(item => item === 'Otra' ? (otraClean || 'Otra') : clean(item))
+                    .filter(Boolean);
+            }
+
+            // Obtener la impresora asignada a un equipo adicional (idx = 0 es 2° registro)
+            function getAssignedPrinterForExtra(arr, otraText, idx) {
+                const list = getResolvedPrinters(arr, otraText);
+                if (list.length < 2) return '';
+                const isLastExtra = idx === state.equipos_extra.length - 1;
+                const targetIndex = idx + 1;
+                if (targetIndex >= list.length) return '';
+                if (isLastExtra && list.length > targetIndex + 1) {
+                    return list.slice(targetIndex).join(' / ');
+                }
+                return list[targetIndex];
+            }
+
+            // Clases de estado para botones
+            const TONE_ACTIVE = {
+                positive: ['bg-emerald-500/20', 'border-emerald-400', 'text-emerald-200', 'ring-1', 'ring-emerald-400/50'],
+                negative: ['bg-rose-500/20', 'border-rose-400', 'text-rose-200', 'ring-1', 'ring-rose-400/50'],
+                warning: ['bg-amber-500/20', 'border-amber-400', 'text-amber-200', 'ring-1', 'ring-amber-400/50'],
+                info: ['bg-sky-500/20', 'border-sky-400', 'text-sky-200', 'ring-1', 'ring-sky-400/50'],
+                neutral: ['bg-slate-600/40', 'border-slate-400', 'text-white', 'ring-1', 'ring-slate-400/40']
+            };
+            const INACTIVE_CLASSES = ['bg-[#0f172a]', 'border-[#334155]', 'text-slate-300'];
+            const ALL_ACTIVE_CLASSES = Object.values(TONE_ACTIVE).flat();
+
+            function applyBtnState(btn, isSelected, tone) {
+                btn.classList.remove(...ALL_ACTIVE_CLASSES, ...INACTIVE_CLASSES);
+                if (isSelected) {
+                    btn.classList.add(...(TONE_ACTIVE[tone] || TONE_ACTIVE.info));
+                } else {
+                    btn.classList.add(...INACTIVE_CLASSES);
+                }
+            }
+
+            function renderGroup(groupName) {
+                const buttons = document.querySelectorAll(`.choice-btn[data-group="${groupName}"]`);
+                const currentVal = state[groupName];
+                buttons.forEach(btn => {
+                    const isMulti = btn.dataset.multi === 'true';
+                    const isSelected = isMulti
+                        ? (Array.isArray(currentVal) && currentVal.includes(btn.dataset.value))
+                        : (btn.dataset.value === currentVal);
+                    applyBtnState(btn, isSelected, btn.dataset.tone || 'info');
+                });
+            }
+
+            function setSubpanel(id, isOpen) {
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.classList.toggle('open', Boolean(isOpen));
+            }
+
+            function syncSubpanels() {
+                setSubpanel('sub-ram-otra', state.ram_opcion === 'Otra');
+                setSubpanel('sub-laser-otra', Array.isArray(state.imp_laser_marca) && state.imp_laser_marca.includes('Otra'));
+                setSubpanel('sub-toner-pct', state.toner_tiene === 'Sí');
+                setSubpanel('sub-termica-otra', Array.isArray(state.imp_termica_marca) && state.imp_termica_marca.includes('Otra'));
+                setSubpanel('sub-imp-inalambrica', state.imp_inalambrica === 'Sí');
+                setSubpanel('sub-bam-funciona', state.bam_tiene === 'SI');
+                setSubpanel('sub-clip-funciona', state.clip_tiene === 'SI');
+                setSubpanel('sub-biometrico-funciona', state.biometrico_tiene === 'SI');
+            }
+
+            // Actualizar botones dinámicos de Excel en cabecera y pie
+            function renderExtraExcelButtons() {
+                const hasExtras = state.equipos_extra.length > 0;
+                document.querySelectorAll('.excel-main-label').forEach(el => {
+                    el.textContent = hasExtras ? 'Copiar Fila Excel (1°)' : 'Copiar Fila Excel';
+                });
+
+                const headerContainer = document.getElementById('header-extra-excel-btns');
+                const footerContainer = document.getElementById('footer-extra-excel-btns');
+
+                if (!hasExtras) {
+                    headerContainer.classList.add('hidden');
+                    headerContainer.classList.remove('flex');
+                    headerContainer.innerHTML = '';
+                    footerContainer.classList.add('hidden');
+                    footerContainer.classList.remove('flex');
+                    footerContainer.innerHTML = '';
+                    return;
+                }
+
+                const html = state.equipos_extra.map((eq, idx) => {
+                    const regNum = idx + 2;
+                    return `<button type="button" class="copy-extra-excel-btn px-3 py-2 rounded-xl text-xs font-semibold bg-indigo-500/20 text-indigo-200 border border-indigo-400/50 hover:bg-indigo-500/30 transition inline-flex items-center gap-1.5" data-extra-id="${eq.id}">
+                        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                        <span>Copiar Excel (${regNum}° Reg.)</span>
+                    </button>`;
+                }).join('');
+
+                headerContainer.innerHTML = html;
+                headerContainer.classList.remove('hidden');
+                headerContainer.classList.add('flex');
+
+                footerContainer.innerHTML = html;
+                footerContainer.classList.remove('hidden');
+                footerContainer.classList.add('flex');
+            }
+
+            // Actualizar solo los avisos de 2ª impresora dentro de tarjetas existentes (sin perder foco)
+            function refreshExtraPrinterNotices() {
+                state.equipos_extra.forEach((eq, idx) => {
+                    const noticeEl = document.querySelector(`[data-extra-notice="${eq.id}"]`);
+                    if (!noticeEl) return;
+                    const laser2 = getAssignedPrinterForExtra(state.imp_laser_marca, state.imp_laser_otra, idx);
+                    const term2 = getAssignedPrinterForExtra(state.imp_termica_marca, state.imp_termica_otra, idx);
+                    const parts = [];
+                    if (laser2) parts.push(`Láser: <strong class="text-emerald-300">${escapeHtml(laser2)}</strong>`);
+                    if (term2) parts.push(`Térmica: <strong class="text-emerald-300">${escapeHtml(term2)}</strong>`);
+                    if (parts.length > 0) {
+                        noticeEl.innerHTML = `🖨️ Se incluirá en esta fila de Excel: ${parts.join(' <span class="text-slate-500 mx-1">|</span> ')}`;
+                        noticeEl.className = 'text-xs px-3 py-2 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-200';
+                    } else {
+                        noticeEl.textContent = 'Sin segunda impresora asignada (se copiarán solo los datos del equipo).';
+                        noticeEl.className = 'text-xs px-3 py-2 rounded-lg bg-[#0f172a] border border-[#334155] text-slate-400';
+                    }
+                });
+            }
+
+            // Renderizar tarjetas de equipos adicionales
+            function renderEquiposExtra() {
+                const container = document.getElementById('equipos-extra-container');
+                if (!container) return;
+
+                renderExtraExcelButtons();
+
+                if (!state.equipos_extra.length) {
+                    container.innerHTML = '';
+                    return;
+                }
+
+                const btnClass = (selected, tone) => {
+                    const active = (TONE_ACTIVE[tone] || TONE_ACTIVE.info).join(' ');
+                    const inactive = INACTIVE_CLASSES.join(' ');
+                    return `extra-choice-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border hover:bg-slate-800 transition ${selected ? active : inactive}`;
+                };
+
+                container.innerHTML = state.equipos_extra.map((eq, idx) => {
+                    const regNum = idx + 2;
+                    return `
+                        <article class="field-card rounded-xl bg-[#1e293b] border border-indigo-500/40 border-l-4 border-l-[#38bdf8] p-4 sm:p-5 space-y-4 shadow-md shadow-indigo-950/30" data-owner="ti" data-extra-card="${eq.id}">
+                            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#334155]">
+                                <div class="flex items-center gap-2">
+                                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30">💻 Validación TI</span>
+                                    <h3 class="text-sm sm:text-base font-bold text-white border-b-2 border-[#38bdf8] pb-0.5">Equipo adicional #${regNum}</h3>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <button type="button" class="copy-extra-excel-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-500/20 text-indigo-200 border border-indigo-400/50 hover:bg-indigo-500/30 transition" data-extra-id="${eq.id}">Copiar Fila Excel (${regNum}° Registro)</button>
+                                    <button type="button" class="extra-delete-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/35 hover:bg-rose-500/25 transition" data-extra-id="${eq.id}">Eliminar</button>
+                                </div>
+                            </div>
+
+                            <!-- Aviso informativo dinámico de impresora asignada -->
+                            <div data-extra-notice="${eq.id}"></div>
+
+                            <!-- Barra rápida de PowerShell para este equipo -->
+                            <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-sky-500/10 border border-sky-500/30">
+                                <span class="text-xs font-semibold text-sky-200 inline-flex items-center gap-1.5">
+                                    <svg class="w-4 h-4 text-sky-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                                    Comandos PowerShell para Equipo #${regNum}
+                                </span>
+                                <button type="button" class="copy-full-ps-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-500/20 text-sky-200 border border-sky-400/40 hover:bg-sky-500/30 transition">Copiar todos los comandos PowerShell</button>
+                            </div>
+
+                            <!-- Nombre Equipo -->
+                            <div class="space-y-1.5">
+                                <label class="block text-xs font-semibold text-slate-300">Nombre Equipo</label>
+                                <input type="text" class="extra-input w-full px-3.5 py-2.5 rounded-xl bg-[#0f172a] border border-[#334155] text-sm text-slate-100 placeholder-slate-400/60 focus:outline-none focus:border-sky-400" data-extra-id="${eq.id}" data-extra-field="nombre_equipo" value="${escapeHtml(eq.nombre_equipo)}" placeholder="Ej. devsuca308-02">
+                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2 rounded-xl bg-[#0f172a] border border-[#334155]">
+                                    <code class="text-[11px] text-sky-300 font-mono break-all">Get-CimInstance Win32_ComputerSystem | Select-Object Name, Domain, PartOfDomain</code>
+                                    <button type="button" class="copy-cmd-btn shrink-0 px-2.5 py-1 rounded-lg text-xs font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30 hover:bg-sky-500/25 transition" data-cmd="Get-CimInstance Win32_ComputerSystem | Select-Object Name, Domain, PartOfDomain">Copiar</button>
+                                </div>
+                            </div>
+
+                            <!-- Global Protect, ESET, Dominio -->
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                <div class="space-y-1.5">
+                                    <span class="block text-xs font-semibold text-slate-300">GLOBAL PROTECT</span>
+                                    <div class="flex flex-wrap gap-1.5">
+                                        <button type="button" class="${btnClass(eq.global_protect === 'VERDADERO', 'positive')}" data-extra-id="${eq.id}" data-extra-group="global_protect" data-value="VERDADERO" data-tone="positive">✓ VERDADERO</button>
+                                        <button type="button" class="${btnClass(eq.global_protect === 'FALSO', 'negative')}" data-extra-id="${eq.id}" data-extra-group="global_protect" data-value="FALSO" data-tone="negative">✕ FALSO</button>
+                                    </div>
+                                </div>
+                                <div class="space-y-1.5">
+                                    <span class="block text-xs font-semibold text-slate-300">ESET</span>
+                                    <div class="flex flex-wrap gap-1.5">
+                                        <button type="button" class="${btnClass(eq.eset === 'VERDADERO', 'positive')}" data-extra-id="${eq.id}" data-extra-group="eset" data-value="VERDADERO" data-tone="positive">✓ VERDADERO</button>
+                                        <button type="button" class="${btnClass(eq.eset === 'FALSO', 'negative')}" data-extra-id="${eq.id}" data-extra-group="eset" data-value="FALSO" data-tone="negative">✕ FALSO</button>
+                                    </div>
+                                </div>
+                                <div class="space-y-1.5">
+                                    <span class="block text-xs font-semibold text-slate-300">DOMINIO</span>
+                                    <div class="flex flex-wrap gap-1.5">
+                                        <button type="button" class="${btnClass(eq.dominio_estado === 'VERDADERO', 'positive')}" data-extra-id="${eq.id}" data-extra-group="dominio_estado" data-value="VERDADERO" data-tone="positive">✓ VERDADERO</button>
+                                        <button type="button" class="${btnClass(eq.dominio_estado === 'FALSO', 'negative')}" data-extra-id="${eq.id}" data-extra-group="dominio_estado" data-value="FALSO" data-tone="negative">✕ FALSO</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- SIS OPERATIVO -->
+                            <div class="space-y-2">
+                                <span class="block text-xs font-semibold text-slate-300">SIS OPERATIVO</span>
+                                <div class="flex flex-wrap gap-2">
+                                    <button type="button" class="${btnClass(eq.so_tipo === 'Windows 11 Pro', 'info')}" data-extra-id="${eq.id}" data-extra-group="so_tipo" data-value="Windows 11 Pro" data-tone="info">Windows 11 Pro</button>
+                                    <button type="button" class="${btnClass(eq.so_tipo === 'Windows 10 Pro', 'info')}" data-extra-id="${eq.id}" data-extra-group="so_tipo" data-value="Windows 10 Pro" data-tone="info">Windows 10 Pro</button>
+                                    <button type="button" class="${btnClass(eq.so_tipo === 'Android', 'info')}" data-extra-id="${eq.id}" data-extra-group="so_tipo" data-value="Android" data-tone="info">Android</button>
+                                    <button type="button" class="${btnClass(eq.so_tipo === 'Otro', 'neutral')}" data-extra-id="${eq.id}" data-extra-group="so_tipo" data-value="Otro" data-tone="neutral">Otro</button>
+                                </div>
+                                <input type="text" class="extra-input w-full px-3.5 py-2 rounded-xl bg-[#0f172a] border border-[#334155] text-sm text-slate-100 placeholder-slate-400/60 focus:outline-none focus:border-sky-400" data-extra-id="${eq.id}" data-extra-field="so_version" value="${escapeHtml(eq.so_version)}" placeholder="Versión / Build (ej. 23H2)">
+                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2 rounded-xl bg-[#0f172a] border border-[#334155]">
+                                    <code class="text-[11px] text-sky-300 font-mono break-all">Get-CimInstance Win32_OperatingSystem | Select-Object Caption, Version, BuildNumber</code>
+                                    <button type="button" class="copy-cmd-btn shrink-0 px-2.5 py-1 rounded-lg text-xs font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30 hover:bg-sky-500/25 transition" data-cmd="Get-CimInstance Win32_OperatingSystem | Select-Object Caption, Version, BuildNumber">Copiar</button>
+                                </div>
+                            </div>
+
+                            <!-- RAM -->
+                            <div class="space-y-2">
+                                <span class="block text-xs font-semibold text-slate-300">RAM</span>
+                                <div class="flex flex-wrap gap-2">
+                                    <button type="button" class="${btnClass(eq.ram_opcion === '4 GB', 'info')}" data-extra-id="${eq.id}" data-extra-group="ram_opcion" data-value="4 GB" data-tone="info">4 GB</button>
+                                    <button type="button" class="${btnClass(eq.ram_opcion === '8 GB', 'info')}" data-extra-id="${eq.id}" data-extra-group="ram_opcion" data-value="8 GB" data-tone="info">8 GB</button>
+                                    <button type="button" class="${btnClass(eq.ram_opcion === '16 GB', 'info')}" data-extra-id="${eq.id}" data-extra-group="ram_opcion" data-value="16 GB" data-tone="info">16 GB</button>
+                                    <button type="button" class="${btnClass(eq.ram_opcion === 'Otra', 'neutral')}" data-extra-id="${eq.id}" data-extra-group="ram_opcion" data-value="Otra" data-tone="neutral">Otra</button>
+                                </div>
+                                <div class="${eq.ram_opcion === 'Otra' ? '' : 'hidden'}">
+                                    <input type="text" class="extra-input w-full px-3.5 py-2 rounded-xl bg-[#0f172a] border border-[#334155] text-sm text-slate-100 placeholder-slate-400/60 focus:outline-none focus:border-sky-400" data-extra-id="${eq.id}" data-extra-field="ram_otra" value="${escapeHtml(eq.ram_otra)}" placeholder="Especificar memoria RAM">
+                                </div>
+                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2 rounded-xl bg-[#0f172a] border border-[#334155]">
+                                    <code class="text-[11px] text-sky-300 font-mono break-all">Get-CimInstance Win32_ComputerSystem | Select-Object @{Name="RAM_GB";Expression={[math]::Round($_.TotalPhysicalMemory/1GB,2)}}</code>
+                                    <button type="button" class="copy-cmd-btn shrink-0 px-2.5 py-1 rounded-lg text-xs font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30 hover:bg-sky-500/25 transition" data-cmd='Get-CimInstance Win32_ComputerSystem | Select-Object @{Name="RAM_GB";Expression={[math]::Round($_.TotalPhysicalMemory/1GB,2)}}'>Copiar</button>
+                                </div>
+                            </div>
+
+                            <!-- MARCA / MODELO PC -->
+                            <div class="space-y-2">
+                                <span class="block text-xs font-semibold text-slate-300">MARCA / MODELO PC</span>
+                                <div class="flex flex-wrap gap-2">
+                                    <button type="button" class="${btnClass(eq.pc_marca === 'DELL', 'info')}" data-extra-id="${eq.id}" data-extra-group="pc_marca" data-value="DELL" data-tone="info">DELL</button>
+                                    <button type="button" class="${btnClass(eq.pc_marca === 'LENOVO', 'info')}" data-extra-id="${eq.id}" data-extra-group="pc_marca" data-value="LENOVO" data-tone="info">LENOVO</button>
+                                    <button type="button" class="${btnClass(eq.pc_marca === 'HP', 'info')}" data-extra-id="${eq.id}" data-extra-group="pc_marca" data-value="HP" data-tone="info">HP</button>
+                                    <button type="button" class="${btnClass(eq.pc_marca === 'Otra', 'neutral')}" data-extra-id="${eq.id}" data-extra-group="pc_marca" data-value="Otra" data-tone="neutral">Otra</button>
+                                </div>
+                                <input type="text" class="extra-input w-full px-3.5 py-2 rounded-xl bg-[#0f172a] border border-[#334155] text-sm text-slate-100 placeholder-slate-400/60 focus:outline-none focus:border-sky-400" data-extra-id="${eq.id}" data-extra-field="pc_modelo" value="${escapeHtml(eq.pc_modelo)}" placeholder="Modelo (ej. OPTIPLEX 3080)">
+                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2 rounded-xl bg-[#0f172a] border border-[#334155]">
+                                    <code class="text-[11px] text-sky-300 font-mono break-all">Get-CimInstance Win32_ComputerSystem | Select-Object Manufacturer, Model</code>
+                                    <button type="button" class="copy-cmd-btn shrink-0 px-2.5 py-1 rounded-lg text-xs font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30 hover:bg-sky-500/25 transition" data-cmd="Get-CimInstance Win32_ComputerSystem | Select-Object Manufacturer, Model">Copiar</button>
+                                </div>
+                            </div>
+
+                            <!-- # SERIE EQUIPO -->
+                            <div class="space-y-1.5">
+                                <label class="block text-xs font-semibold text-slate-300"># SERIE EQUIPO</label>
+                                <input type="text" class="extra-input w-full px-3.5 py-2.5 rounded-xl bg-[#0f172a] border border-[#334155] text-sm text-slate-100 placeholder-slate-400/60 focus:outline-none focus:border-sky-400" data-extra-id="${eq.id}" data-extra-field="serie_equipo" value="${escapeHtml(eq.serie_equipo)}" placeholder="Ej. FW7D3L3">
+                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2 rounded-xl bg-[#0f172a] border border-[#334155]">
+                                    <code class="text-[11px] text-sky-300 font-mono break-all">Get-CimInstance Win32_BIOS | Select-Object SerialNumber</code>
+                                    <button type="button" class="copy-cmd-btn shrink-0 px-2.5 py-1 rounded-lg text-xs font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30 hover:bg-sky-500/25 transition" data-cmd="Get-CimInstance Win32_BIOS | Select-Object SerialNumber">Copiar</button>
+                                </div>
+                            </div>
+                        </article>
+                    `;
+                }).join('');
+
+                refreshExtraPrinterNotices();
+                applyFilter(state.active_filter || 'all');
+            }
+
+            // Aplicar filtro (all | sucursal | ti)
+            function applyFilter(filter) {
+                state.active_filter = filter;
+                document.querySelectorAll('.filter-btn').forEach(btn => {
+                    const active = btn.dataset.filter === filter;
+                    btn.classList.remove('bg-sky-500/20', 'border-sky-400', 'text-sky-200', 'bg-[#1e293b]', 'border-[#334155]', 'text-slate-400');
+                    if (active) {
+                        btn.classList.add('bg-sky-500/20', 'border-sky-400', 'text-sky-200');
+                    } else {
+                        btn.classList.add('bg-[#1e293b]', 'border-[#334155]', 'text-slate-400');
+                    }
+                });
+
+                document.querySelectorAll('.field-card').forEach(card => {
+                    const owner = card.dataset.owner;
+                    const show = filter === 'all' || owner === filter;
+                    card.classList.toggle('hidden', !show);
+                });
+
+                document.querySelectorAll('.form-section').forEach(sec => {
+                    const visibleCards = sec.querySelectorAll('.field-card:not(.hidden)').length;
+                    sec.classList.toggle('hidden', visibleCards === 0);
+                });
+            }
+
+            // Calcular progreso sobre los 36 campos numerados
+            function updateProgress() {
+                const hasVal = v => v !== undefined && v !== null && String(v).trim() !== '';
+                const hasArr = a => Array.isArray(a) && a.length > 0;
+                let count = 0;
+                const total = 36;
+
+                if (hasVal(state.atendio)) count++;                                      // 1
+                if (hasVal(state.nombre_equipo)) count++;                                // 2
+                if (hasVal(state.global_protect)) count++;                               // 3
+                if (hasVal(state.so_tipo) || hasVal(state.so_version)) count++;          // 4
+                if (hasVal(state.eset)) count++;                                         // 5
+                if (hasVal(state.dominio_estado)) count++;                               // 6
+                if (hasVal(state.ram_opcion)) count++;                                   // 7
+                if (hasVal(state.pc_marca) || hasVal(state.pc_modelo)) count++;          // 8
+                if (hasVal(state.serie_equipo)) count++;                                 // 9
+                if (hasVal(state.nobreak_cant)) count++;                                 // 10 (0 cuenta)
+                if (hasArr(state.imp_laser_marca)) count++;                              // 11
+                if (hasVal(state.toner_tiene)) count++;                                  // 12
+                if (hasArr(state.imp_termica_marca)) count++;                            // 13
+                if (hasVal(state.imp_termica_funcional)) count++;                        // 14
+                if (hasVal(state.imp_termica_calidad)) count++;                          // 15
+                if (hasVal(state.imp_inalambrica)) count++;                              // 16
+                if (hasVal(state.wifi_estado)) count++;                                  // 17
+                if (hasVal(state.internet_estado)) count++;                              // 18
+                if (hasVal(state.bw_descarga)) count++;                                  // 19
+                if (hasVal(state.bw_subida)) count++;                                    // 20
+                if (hasVal(state.bam_tiene)) count++;                                    // 21
+                if (hasVal(state.linea_tel)) count++;                                    // 22
+                if (hasVal(state.tel_fisico)) count++;                                   // 23
+                if (hasVal(state.term_alambrica)) count++;                               // 24 (0 cuenta)
+                if (hasVal(state.term_inalambrica)) count++;                             // 25 (0 cuenta)
+                if (hasVal(state.amex_inalambrica)) count++;                             // 26
+                if (hasVal(state.clip_tiene)) count++;                                   // 27
+                if (hasVal(state.biometrico_tiene)) count++;                             // 28
+                if (hasVal(state.biometrico_usuarios)) count++;                          // 29 (0 cuenta)
+                if (hasVal(state.ubicacion)) count++;                                    // 30
+                if (hasVal(state.getin)) count++;                                        // 31
+                if (hasVal(state.mupi)) count++;                                         // 32
+                if (hasVal(state.videowall)) count++;                                    // 33
+                if (hasVal(state.xiku)) count++;                                         // 34
+                if (hasVal(state.observaciones)) count++;                                // 35
+                if (hasVal(state.celular_tienda)) count++;                               // 36
+
+                const pct = Math.round((count / total) * 100);
+                document.getElementById('progress-bar').style.width = `${pct}%`;
+                document.getElementById('progress-text').textContent = `${count} / ${total} completados`;
+            }
+
+            // Sincronizar toda la UI desde el estado
+            function renderAll() {
+                document.querySelectorAll('[data-field]').forEach(el => {
+                    const key = el.dataset.field;
+                    el.value = state[key] !== undefined ? state[key] : '';
+                });
+
+                const slider = document.getElementById('toner-slider');
+                if (slider) {
+                    const num = parseInt(state.toner_pct, 10);
+                    slider.value = Number.isNaN(num) ? 50 : Math.max(0, Math.min(100, num));
+                }
+
+                const groups = new Set();
+                document.querySelectorAll('.choice-btn').forEach(btn => groups.add(btn.dataset.group));
+                groups.forEach(g => renderGroup(g));
+
+                renderEquiposExtra();
+                syncSubpanels();
+                syncTerminalZeroBadges();
+                applyFilter(state.active_filter || 'all');
+                updateProgress();
+            }
+
+            // Formatear impresora para el registro principal según regla exacta
+            function formatMainPrinter(arr, otraText) {
+                if (!Array.isArray(arr) || !arr.length) return '';
+                if (arr.includes('NO CUENTA')) return 'NO CUENTA';
+                const list = getResolvedPrinters(arr, otraText);
+                if (!list.length) return '';
+                if (state.equipos_extra.length > 0 && list.length >= 2) {
+                    return list[0];
+                }
+                return list.join(' / ');
+            }
+
+            // Construir valores normalizados del registro principal
+            function buildMainValues() {
+                const so = [clean(state.so_tipo), clean(state.so_version)].filter(Boolean).join(' ');
+                const ram = state.ram_opcion === 'Otra' ? clean(state.ram_otra) : clean(state.ram_opcion);
+                const marcaPc = state.pc_marca === 'Otra'
+                    ? clean(state.pc_modelo)
+                    : [clean(state.pc_marca), clean(state.pc_modelo)].filter(Boolean).join(' ');
+
+                const impLaserMain = formatMainPrinter(state.imp_laser_marca, state.imp_laser_otra);
+                const impLaserAll = state.imp_laser_marca.includes('NO CUENTA')
+                    ? 'NO CUENTA'
+                    : getResolvedPrinters(state.imp_laser_marca, state.imp_laser_otra).join(' / ');
+
+                let toner = '';
+                if (state.toner_tiene === 'Sí') {
+                    toner = clean(state.toner_pct) !== '' ? `${clean(state.toner_pct)}%` : 'Sí';
+                } else if (state.toner_tiene === 'No') {
+                    toner = 'NO';
+                }
+
+                const termicaMain = formatMainPrinter(state.imp_termica_marca, state.imp_termica_otra);
+                const termicaAll = state.imp_termica_marca.includes('NO CUENTA')
+                    ? 'NO CUENTA'
+                    : getResolvedPrinters(state.imp_termica_marca, state.imp_termica_otra).join(' / ');
+
+                let impInalambrica = '';
+                if (state.imp_inalambrica === 'Sí') {
+                    impInalambrica = clean(state.imp_inalambrica_modelo) || 'SI';
+                } else if (state.imp_inalambrica === 'No') {
+                    impInalambrica = 'NO';
+                }
+
+                const impInalambricaFuncional = state.imp_inalambrica === 'No'
+                    ? 'N/A'
+                    : clean(state.imp_inalambrica_estado);
+
+                const wifi = [clean(state.wifi_estado), clean(state.wifi_nota)].filter(Boolean).join(' - ');
+
+                let bam = clean(state.bam_tiene);
+                if (bam === 'SI' && state.bam_funciona === 'NO FUNCIONA') {
+                    bam = 'SI (NO FUNCIONA)';
+                }
+
+                let clip = clean(state.clip_tiene);
+                if (clip === 'SI' && state.clip_funciona === 'NO FUNCIONA') {
+                    clip = 'SI (NO FUNCIONA)';
+                }
+
+                let biometrico = clean(state.biometrico_tiene);
+                if (biometrico === 'SI' && state.biometrico_funciona === 'NO FUNCIONA') {
+                    biometrico = 'SI (NO FUNCIONA)';
+                }
+
+                return {
+                    atendio: clean(state.atendio),
+                    nombreEquipo: clean(state.nombre_equipo),
+                    globalProtect: clean(state.global_protect),
+                    so,
+                    eset: clean(state.eset),
+                    dominio: clean(state.dominio_estado),
+                    dominioNombre: clean(state.dominio_nombre),
+                    ram,
+                    marcaPc,
+                    serie: clean(state.serie_equipo),
+                    nobreak: clean(state.nobreak_cant),
+                    impLaserMain,
+                    impLaserAll,
+                    toner,
+                    termicaMain,
+                    termicaAll,
+                    termicaFuncional: clean(state.imp_termica_funcional),
+                    termicaCalidad: clean(state.imp_termica_calidad),
+                    impInalambrica,
+                    impInalambricaFuncional,
+                    wifi,
+                    internet: clean(state.internet_estado),
+                    descarga: clean(state.bw_descarga),
+                    subida: clean(state.bw_subida),
+                    bam,
+                    lineaTel: clean(state.linea_tel),
+                    telFisico: clean(state.tel_fisico),
+                    termAlambrica: formatTerminalValue(state.term_alambrica),
+                    termInalambrica: formatTerminalValue(state.term_inalambrica),
+                    amex: clean(state.amex_inalambrica),
+                    clip,
+                    biometrico,
+                    bioUsuarios: clean(state.biometrico_usuarios),
+                    ubicacion: clean(state.ubicacion),
+                    getin: clean(state.getin),
+                    mupi: clean(state.mupi),
+                    videowall: clean(state.videowall),
+                    xiku: clean(state.xiku),
+                    observaciones: clean(state.observaciones),
+                    celular: clean(state.celular_tienda)
+                };
+            }
+
+            // A) Copiar Fila Excel del Registro Principal (41 columnas exactas)
+            function copyMainExcelRow() {
+                const v = buildMainValues();
+                const cols = [
+                    v.atendio,                  // 0: ATENDIÓ
+                    v.nombreEquipo,             // 1: Nombre Equipo
+                    v.globalProtect,            // 2: GLOBAL PROTECT
+                    '',                         // 3: Vacía (Usuario)
+                    '',                         // 4: Vacía (Contraseña)
+                    v.so,                       // 5: SIS OPERATIVO
+                    v.eset,                     // 6: ESET
+                    v.dominio,                  // 7: DOMINIO
+                    '',                         // 8: Vacía (Usuario)
+                    '',                         // 9: Vacía (Contraseña)
+                    v.ram,                      // 10: RAM
+                    v.marcaPc,                  // 11: MARCA
+                    v.serie,                    // 12: # SERIE EQUIPO
+                    v.nobreak,                  // 13: No-Break
+                    v.impLaserMain,             // 14: IMPRESORA LASER
+                    v.toner,                    // 15: % TONER
+                    v.termicaMain,              // 16: MARCA IMPRESORA TERMICA
+                    v.termicaFuncional,         // 17: IMPRESORA TERMICA FUNCIONAL
+                    v.termicaCalidad,           // 18: CALIDAD DE IMPRESIÓN (TERMICA)
+                    v.impInalambrica,           // 19: IMPRESORA INALAMBRICA
+                    v.impInalambricaFuncional,  // 20: IMPRESORA TERMICA FUNCIONAL (Inalámbrica)
+                    v.wifi,                     // 21: CONEXIÓN WIFI
+                    v.internet,                 // 22: INTERNET
+                    v.descarga,                 // 23: ANCHO DE BANDA DESCARGA
+                    v.subida,                   // 24: ANCHO DE BANDA SUBIDA
+                    v.bam,                      // 25: BAM
+                    v.lineaTel,                 // 26: LINEA TELEFONICA
+                    v.telFisico,                // 27: TELEFONO FISICO
+                    v.termAlambrica,            // 28: TERMINAL ALAMBRICA (0 -> SIN TERMINAL)
+                    v.termInalambrica,          // 29: TERMINAL INALAMBRICA (0 -> SIN TERMINAL)
+                    v.amex,                     // 30: COBRO CON AMEX EN T. INALAMBRICA
+                    v.clip,                     // 31: TERMINAL CLIP
+                    v.biometrico,               // 32: BIOMETRICO INSTALADO
+                    v.bioUsuarios,              // 33: USUARIO DADOS DE ALTA (Huella)
+                    v.ubicacion,                // 34: UBICACIÓN
+                    v.getin,                    // 35: GETIN
+                    v.mupi,                     // 36: MUPI
+                    v.videowall,                // 37: VIDEO WALL
+                    v.xiku,                     // 38: PANTALLA XIKU
+                    v.observaciones,            // 39: OBSERVACIONES
+                    v.celular                   // 40: Celular de Tienda
+                ];
+
+                const label = state.equipos_extra.length > 0
+                    ? 'Fila Excel (1° Registro) copiada'
+                    : 'Fila Excel (41 columnas) copiada';
+                copyToClipboard(cols.join('\t'), label);
+            }
+
+            // B) Copiar Fila Excel de un Equipo Adicional con saltos de celda exactos
+            function copyExtraExcelRow(extraId) {
+                const idx = state.equipos_extra.findIndex(item => item.id === extraId);
+                if (idx === -1) return;
+                const eq = state.equipos_extra[idx];
+                const regNum = idx + 2;
+
+                const so = [clean(eq.so_tipo), clean(eq.so_version)].filter(Boolean).join(' ');
+                const ram = eq.ram_opcion === 'Otra' ? clean(eq.ram_otra) : clean(eq.ram_opcion);
+                const marcaPc = eq.pc_marca === 'Otra'
+                    ? clean(eq.pc_modelo)
+                    : [clean(eq.pc_marca), clean(eq.pc_modelo)].filter(Boolean).join(' ');
+
+                const cols = [
+                    clean(state.atendio),       // 0: ATENDIÓ (del campo 1 principal)
+                    clean(eq.nombre_equipo),    // 1: Nombre Equipo
+                    clean(eq.global_protect),   // 2: GLOBAL PROTECT
+                    '',                         // 3: salto de celda
+                    '',                         // 4: salto de celda
+                    so,                         // 5: SIS OPERATIVO
+                    clean(eq.eset),             // 6: ESET
+                    clean(eq.dominio_estado),   // 7: DOMINIO
+                    '',                         // 8: salto de celda
+                    '',                         // 9: salto de celda
+                    ram,                        // 10: RAM
+                    marcaPc,                    // 11: MARCA
+                    clean(eq.serie_equipo)      // 12: # SERIE EQUIPO
+                ];
+
+                const laser2 = getAssignedPrinterForExtra(state.imp_laser_marca, state.imp_laser_otra, idx);
+                const term2 = getAssignedPrinterForExtra(state.imp_termica_marca, state.imp_termica_otra, idx);
+
+                // Reglas de recorte final exactas
+                if (term2) {
+                    cols.push('', laser2, '', term2); // 13: vacío, 14: laser2 (o ''), 15: vacío, 16: term2
+                } else if (laser2) {
+                    cols.push('', laser2);            // 13: vacío, 14: laser2
+                }
+
+                const hasPrinter = Boolean(laser2 || term2);
+                const msg = hasPrinter
+                    ? `Fila Excel (${regNum}° Registro) copiada con 2ª impresora`
+                    : `Fila Excel (${regNum}° Registro) copiada`;
+                copyToClipboard(cols.join('\t'), msg);
+            }
+
+            // Copiar Resumen legible
+            function copySummary() {
+                const v = buildMainValues();
+                const d = val => val !== '' ? val : '—';
+                const lines = [
+                    '=== VALIDACIÓN INTEGRAL DE SUCURSAL ===',
+                    `Atendió: ${d(v.atendio)}`,
+                    '',
+                    '--- EQUIPO PRINCIPAL (1°) ---',
+                    `• Nombre Equipo: ${d(v.nombreEquipo)}`,
+                    `• Global Protect: ${d(v.globalProtect)}`,
+                    `• Sistema Operativo: ${d(v.so)}`,
+                    `• ESET: ${d(v.eset)}`,
+                    `• Dominio: ${d(v.dominio)}${v.dominioNombre ? ` (${v.dominioNombre})` : ''}`,
+                    `• RAM: ${d(v.ram)}`,
+                    `• Marca/Modelo: ${d(v.marcaPc)}`,
+                    `• Serie: ${d(v.serie)}`
+                ];
+
+                if (state.equipos_extra.length > 0) {
+                    lines.push('', '--- EQUIPOS ADICIONALES ---');
+                    state.equipos_extra.forEach((eq, idx) => {
+                        const so = [clean(eq.so_tipo), clean(eq.so_version)].filter(Boolean).join(' ');
+                        const ram = eq.ram_opcion === 'Otra' ? clean(eq.ram_otra) : clean(eq.ram_opcion);
+                        const marcaPc = eq.pc_marca === 'Otra'
+                            ? clean(eq.pc_modelo)
+                            : [clean(eq.pc_marca), clean(eq.pc_modelo)].filter(Boolean).join(' ');
+                        const laser2 = getAssignedPrinterForExtra(state.imp_laser_marca, state.imp_laser_otra, idx);
+                        const term2 = getAssignedPrinterForExtra(state.imp_termica_marca, state.imp_termica_otra, idx);
+                        lines.push(
+                            `[Equipo adicional #${idx + 2}]`,
+                            `• Nombre Equipo: ${d(clean(eq.nombre_equipo))}`,
+                            `• Global Protect: ${d(clean(eq.global_protect))}`,
+                            `• Sistema Operativo: ${d(so)}`,
+                            `• ESET: ${d(clean(eq.eset))}`,
+                            `• Dominio: ${d(clean(eq.dominio_estado))}`,
+                            `• RAM: ${d(ram)}`,
+                            `• Marca/Modelo: ${d(marcaPc)}`,
+                            `• Serie: ${d(clean(eq.serie_equipo))}`
+                        );
+                        if (laser2) lines.push(`• Impresora Láser asignada: ${laser2}`);
+                        if (term2) lines.push(`• Impresora Térmica asignada: ${term2}`);
+                    });
+                }
+
+                lines.push(
+                    '',
+                    '--- ENERGÍA E IMPRESIÓN ---',
+                    `• No-Break: ${d(v.nobreak)}`,
+                    `• Impresora Láser: ${d(v.impLaserAll)}`,
+                    `• % Tóner: ${d(v.toner)}`,
+                    `• Marca Impresora Térmica: ${d(v.termicaAll)}`,
+                    `• Térmica Funcional: ${d(v.termicaFuncional)}`,
+                    `• Calidad Impresión: ${d(v.termicaCalidad)}`,
+                    `• Impresora Inalámbrica: ${d(v.impInalambrica)}`,
+                    `• Térmica Funcional (Inalámbrica): ${d(v.impInalambricaFuncional)}`,
+                    '',
+                    '--- CONECTIVIDAD Y RED ---',
+                    `• Conexión WiFi: ${d(v.wifi)}`,
+                    `• Internet: ${d(v.internet)}`,
+                    `• Descarga: ${d(v.descarga)} Mbps`,
+                    `• Subida: ${d(v.subida)} Mbps`,
+                    `• BAM: ${d(v.bam)}`,
+                    '',
+                    '--- TELEFONÍA Y TERMINALES ---',
+                    `• Línea Telefónica: ${d(v.lineaTel)}`,
+                    `• Teléfono Físico: ${d(v.telFisico)}`,
+                    `• Terminal Alámbrica: ${d(v.termAlambrica)}`,
+                    `• Terminal Inalámbrica: ${d(v.termInalambrica)}`,
+                    `• Cobro AMEX: ${d(v.amex)}`,
+                    `• Terminal Clip: ${d(v.clip)}`,
+                    '',
+                    '--- BIOMÉTRICO ---',
+                    `• Biométrico Instalado: ${d(v.biometrico)}`,
+                    `• Usuarios con Huella: ${d(v.bioUsuarios)}`,
+                    '',
+                    '--- UBICACIÓN, PANTALLAS Y CIERRE ---',
+                    `• Ubicación: ${d(v.ubicacion)}`,
+                    `• GETIN: ${d(v.getin)}`,
+                    `• MUPI: ${d(v.mupi)}`,
+                    `• Video Wall: ${d(v.videowall)}`,
+                    `• Pantalla XIKU: ${d(v.xiku)}`,
+                    `• Celular de Tienda: ${d(v.celular)}`,
+                    `• Observaciones: ${d(v.observaciones)}`
+                );
+
+                copyToClipboard(lines.join('\n'), 'Resumen copiado al portapapeles');
+            }
+
+            // Copiar script PowerShell completo
+            function copyFullPowerShell() {
+                const script = [
+                    '# === VALIDACIÓN INTEGRAL DE EQUIPO (POWERSHELL) ===',
+                    'Write-Host "`n--- HOSTNAME ---" -ForegroundColor Cyan',
+                    '$env:COMPUTERNAME',
+                    'Write-Host "`n--- SISTEMA OPERATIVO Y VERSION/BUILD ---" -ForegroundColor Cyan',
+                    '(Get-CimInstance Win32_OperatingSystem) | Select Caption, Version, BuildNumber',
+                    'Write-Host "`n--- DOMINIO ---" -ForegroundColor Cyan',
+                    'Get-CimInstance Win32_ComputerSystem | Select Name, Domain, PartOfDomain',
+                    'Write-Host "`n--- MEMORIA RAM (GB) ---" -ForegroundColor Cyan',
+                    'Get-CimInstance Win32_ComputerSystem | Select @{N="RAM_GB";E={[math]::Round($_.TotalPhysicalMemory/1GB,2)}}',
+                    'Write-Host "`n--- MARCA Y MODELO ---" -ForegroundColor Cyan',
+                    'Get-CimInstance Win32_ComputerSystem | Select Manufacturer, Model',
+                    'Write-Host "`n--- NUMERO DE SERIE ---" -ForegroundColor Cyan',
+                    'Get-CimInstance Win32_BIOS | Select SerialNumber'
+                ].join('\n');
+                copyToClipboard(script, 'Script PowerShell completo copiado');
+            }
+
+            // Delegación global de clics
+            document.addEventListener('click', (e) => {
+                // 1. Botones de decisión principales (simples y múltiples)
+                const choiceBtn = e.target.closest('.choice-btn');
+                if (choiceBtn) {
+                    const group = choiceBtn.dataset.group;
+                    const value = choiceBtn.dataset.value;
+                    const isMulti = choiceBtn.dataset.multi === 'true';
+
+                    if (isMulti) {
+                        let arr = Array.isArray(state[group]) ? [...state[group]] : [];
+                        if (value === 'NO CUENTA') {
+                            arr = arr.includes('NO CUENTA') ? [] : ['NO CUENTA'];
+                        } else {
+                            arr = arr.filter(v => v !== 'NO CUENTA');
+                            if (arr.includes(value)) {
+                                arr = arr.filter(v => v !== value);
+                            } else {
+                                arr.push(value);
+                            }
+                        }
+                        state[group] = arr;
+                    } else {
+                        state[group] = (state[group] === value) ? '' : value;
+                    }
+
+                    renderGroup(group);
+
+                    // Regla automática 16 -> 16b
+                    if (group === 'imp_inalambrica') {
+                        if (state.imp_inalambrica === 'No') {
+                            state.imp_inalambrica_estado = 'N/A';
+                            renderGroup('imp_inalambrica_estado');
+                        } else if (state.imp_inalambrica === 'Sí' && state.imp_inalambrica_estado === 'N/A') {
+                            state.imp_inalambrica_estado = '';
+                            renderGroup('imp_inalambrica_estado');
+                        }
+                    }
+
+                    if (group === 'imp_laser_marca' || group === 'imp_termica_marca') {
+                        refreshExtraPrinterNotices();
+                    }
+
+                    syncSubpanels();
+                    saveState();
+                    updateProgress();
+                    return;
+                }
+
+                // 2. Botones de decisión dentro de equipos adicionales
+                const extraChoiceBtn = e.target.closest('.extra-choice-btn');
+                if (extraChoiceBtn) {
+                    const id = extraChoiceBtn.dataset.extraId;
+                    const group = extraChoiceBtn.dataset.extraGroup;
+                    const value = extraChoiceBtn.dataset.value;
+                    const eq = state.equipos_extra.find(item => item.id === id);
+                    if (eq) {
+                        eq[group] = (eq[group] === value) ? '' : value;
+                        saveState();
+                        renderEquiposExtra();
+                    }
+                    return;
+                }
+
+                // 3. Copiar Fila Excel de equipo adicional (desde cabecera, pie o tarjeta)
+                const copyExtraBtn = e.target.closest('.copy-extra-excel-btn');
+                if (copyExtraBtn) {
+                    copyExtraExcelRow(copyExtraBtn.dataset.extraId);
+                    return;
+                }
+
+                // 4. Eliminar equipo adicional
+                const delExtraBtn = e.target.closest('.extra-delete-btn');
+                if (delExtraBtn) {
+                    const id = delExtraBtn.dataset.extraId;
+                    state.equipos_extra = state.equipos_extra.filter(item => item.id !== id);
+                    saveState();
+                    renderEquiposExtra();
+                    showToast('Equipo adicional eliminado');
+                    return;
+                }
+
+                // 5. Steppers numéricos
+                const stepperBtn = e.target.closest('.stepper-btn');
+                if (stepperBtn) {
+                    const target = stepperBtn.dataset.target;
+                    const delta = parseInt(stepperBtn.dataset.delta, 10);
+                    const input = document.querySelector(`[data-field="${target}"]`);
+                    const current = input && input.value.trim() !== '' ? parseInt(input.value, 10) : 0;
+                    const next = Math.max(0, (Number.isNaN(current) ? 0 : current) + delta);
+                    state[target] = String(next);
+                    if (input) input.value = String(next);
+                    syncTerminalZeroBadges();
+                    saveState();
+                    updateProgress();
+                    return;
+                }
+
+                // 6. Copiar comando PowerShell o enlace Speedtest
+                const copyCmdBtn = e.target.closest('.copy-cmd-btn');
+                if (copyCmdBtn) {
+                    const cmd = copyCmdBtn.dataset.cmd || '';
+                    copyToClipboard(cmd, cmd.startsWith('http') ? 'Enlace de Speedtest copiado' : 'Comando PowerShell copiado');
+                    return;
+                }
+
+                // 6b. Copiar script PowerShell completo desde tarjeta de equipo adicional
+                const copyFullPsBtn = e.target.closest('.copy-full-ps-btn');
+                if (copyFullPsBtn) {
+                    copyFullPowerShell();
+                    return;
+                }
+
+                // 7. Filtros rápidos
+                const filterBtn = e.target.closest('.filter-btn');
+                if (filterBtn) {
+                    applyFilter(filterBtn.dataset.filter);
+                    saveState();
+                }
+            });
+
+            // Delegación global de inputs
+            document.addEventListener('input', (e) => {
+                const target = e.target;
+
+                if (target.classList.contains('extra-input')) {
+                    const id = target.dataset.extraId;
+                    const field = target.dataset.extraField;
+                    const eq = state.equipos_extra.find(item => item.id === id);
+                    if (eq && field) {
+                        eq[field] = target.value;
+                        saveState();
+                    }
+                    return;
+                }
+
+                if (target.id === 'toner-slider') {
+                    state.toner_pct = target.value;
+                    const numInput = document.getElementById('toner-number');
+                    if (numInput) numInput.value = target.value;
+                    saveState();
+                    updateProgress();
+                    return;
+                }
+
+                if (target.dataset && target.dataset.field) {
+                    const key = target.dataset.field;
+                    state[key] = target.value;
+                    if (key === 'toner_pct') {
+                        const slider = document.getElementById('toner-slider');
+                        const num = parseInt(target.value, 10);
+                        if (slider && !Number.isNaN(num)) {
+                            slider.value = Math.max(0, Math.min(100, num));
+                        }
+                    }
+                    if (key === 'imp_laser_otra' || key === 'imp_termica_otra') {
+                        refreshExtraPrinterNotices();
+                    }
+                    if (key === 'term_alambrica' || key === 'term_inalambrica') {
+                        syncTerminalZeroBadges();
+                    }
+                    saveState();
+                    updateProgress();
+                }
+            });
+
+            // Añadir equipo adicional
+            document.getElementById('btn-add-equipo').addEventListener('click', () => {
+                state.equipos_extra.push(createExtraEquipo());
+                saveState();
+                renderEquiposExtra();
+                showToast(`Equipo adicional #${state.equipos_extra.length + 1} agregado`);
+            });
+
+            // Botones de cabecera y pie
+            document.getElementById('btn-copy-ps-top').addEventListener('click', copyFullPowerShell);
+            document.getElementById('btn-copy-ps-bottom').addEventListener('click', copyFullPowerShell);
+            document.getElementById('btn-copy-summary-top').addEventListener('click', copySummary);
+            document.getElementById('btn-copy-summary-bottom').addEventListener('click', copySummary);
+            document.getElementById('btn-copy-excel-top').addEventListener('click', copyMainExcelRow);
+            document.getElementById('btn-copy-excel-bottom').addEventListener('click', copyMainExcelRow);
+
+            // Modal de reinicio
+            const resetModal = document.getElementById('reset-modal');
+            function openResetModal() {
+                resetModal.classList.remove('hidden');
+                resetModal.classList.add('flex');
+            }
+            function closeResetModal() {
+                resetModal.classList.add('hidden');
+                resetModal.classList.remove('flex');
+            }
+
+            document.getElementById('btn-reset-top').addEventListener('click', openResetModal);
+            document.getElementById('btn-reset-bottom').addEventListener('click', openResetModal);
+            document.getElementById('btn-cancel-reset').addEventListener('click', closeResetModal);
+            resetModal.addEventListener('click', (e) => {
+                if (e.target === resetModal) closeResetModal();
+            });
+
+            document.getElementById('btn-confirm-reset').addEventListener('click', () => {
+                try {
+                    window.localStorage.removeItem(STORAGE_KEY);
+                } catch (err) {
+                    // Ignorar si localStorage no está disponible
+                }
+                memoryFallback = null;
+                state = getDefaultState();
+                renderAll();
+                closeResetModal();
+                showToast('Todos los datos fueron reiniciados');
+            });
+
+            // Inicialización
+            renderAll();
+        });
+    </script>
+</body>
+</html>
