@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es" class="dark">
-<head> 
+<head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Validación Integral de Sucursal</title>
@@ -245,7 +245,7 @@
                     <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30">💻 Validación TI</span>
                 </div>
                 <div class="flex flex-wrap gap-2" data-group="dominio_estado"></div>
-                <input type="text" data-field="dominio_nombre" placeholder="Nombre de dominio (opcional, en Excel se exporta VERDADERO o FALSO)" class="w-full px-3.5 py-2.5 rounded-xl bg-[#0f172a] border border-[#334155] text-sm text-slate-100 placeholder-slate-400/60 focus:outline-none focus:border-sky-400">
+                <input type="text" data-field="dominio_nombre" placeholder="Nombre de dominio (opcional)" class="w-full px-3.5 py-2.5 rounded-xl bg-[#0f172a] border border-[#334155] text-sm text-slate-100 placeholder-slate-400/60 focus:outline-none focus:border-sky-400">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 rounded-xl bg-[#0f172a] border border-[#334155]">
                     <code class="text-[11px] sm:text-xs text-sky-300 font-mono break-all">Get-CimInstance Win32_ComputerSystem | Select Name, Domain, PartOfDomain</code>
                     <button type="button" class="copy-cmd-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30 hover:bg-sky-500/25 transition" data-cmd="Get-CimInstance Win32_ComputerSystem | Select Name, Domain, PartOfDomain">Copiar PS</button>
@@ -934,10 +934,10 @@
 
             // Metadatos de preguntas con botones de opción configurables
             const OPTIONS_META = [
-                { key: 'global_protect', label: '3. GLOBAL PROTECT', multi: false, defaults: [{ value: 'SI', tone: 'positive' }, { value: 'NO', tone: 'negative' }] },
+                { key: 'global_protect', label: '3. GLOBAL PROTECT', multi: false, defaults: [{ value: 'VERDADERO', tone: 'positive' }, { value: 'FALSO', tone: 'negative' }] },
                 { key: 'so_tipo', label: '4. SIS OPERATIVO', multi: false, defaults: [{ value: 'Windows 11 Pro', tone: 'info' }, { value: 'Windows 10 Pro', tone: 'info' }, { value: 'Android', tone: 'info' }, { value: 'Otro', tone: 'neutral' }] },
-                { key: 'eset', label: '5. ESET', multi: false, defaults: [{ value: 'SI', tone: 'positive' }, { value: 'NO', tone: 'negative' }] },
-                { key: 'dominio_estado', label: '6. DOMINIO', multi: false, defaults: [{ value: 'SI', tone: 'positive' }, { value: 'NO', tone: 'negative' }] },
+                { key: 'eset', label: '5. ESET', multi: false, defaults: [{ value: 'VERDADERO', tone: 'positive' }, { value: 'FALSO', tone: 'negative' }] },
+                { key: 'dominio_estado', label: '6. DOMINIO', multi: false, defaults: [{ value: 'VERDADERO', tone: 'positive' }, { value: 'FALSO', tone: 'negative' }] },
                 { key: 'ram_opcion', label: '7. RAM', multi: false, defaults: [{ value: '4 GB', tone: 'info' }, { value: '8 GB', tone: 'info' }, { value: '16 GB', tone: 'info' }, { value: 'Otra', tone: 'neutral' }] },
                 { key: 'pc_marca', label: '8. MARCA / MODELO PC', multi: false, defaults: [{ value: 'DELL', tone: 'info' }, { value: 'LENOVO', tone: 'info' }, { value: 'HP', tone: 'info' }, { value: 'Otra', tone: 'neutral' }] },
                 { key: 'imp_laser_marca', label: '11. IMPRESORA LÁSER (Marca)', multi: true, defaults: [{ value: 'PANTUM', tone: 'positive' }, { value: 'SAMSUNG', tone: 'positive' }, { value: 'HP', tone: 'positive' }, { value: 'BROTHER', tone: 'positive' }, { value: 'Otra', tone: 'neutral' }, { value: 'NO CUENTA', tone: 'negative' }] },
@@ -1730,10 +1730,10 @@
                     empty: '',
                     atendio: clean(state.atendio),
                     nombreEquipo: clean(state.nombre_equipo),
-                    globalProtect: normalizeBoolExcel(state.global_protect),
+                    globalProtect: clean(state.global_protect),
                     sisOperativo: so,
-                    eset: normalizeBoolExcel(state.eset),
-                    dominio: normalizeBoolExcel(state.dominio_estado),
+                    eset: clean(state.eset),
+                    dominio: clean(state.dominio_estado),
                     ram: ram,
                     marcaPc: marcaPc,
                     serieEquipo: clean(state.serie_equipo),
@@ -1785,10 +1785,10 @@
                     empty: '',
                     atendio: clean(state.atendio),
                     nombreEquipo: clean(eq.nombre_equipo),
-                    globalProtect: normalizeBoolExcel(eq.global_protect),
+                    globalProtect: clean(eq.global_protect),
                     sisOperativo: so,
-                    eset: normalizeBoolExcel(eq.eset),
-                    dominio: normalizeBoolExcel(eq.dominio_estado),
+                    eset: clean(eq.eset),
+                    dominio: clean(eq.dominio_estado),
                     ram: ram,
                     marcaPc: marcaPc,
                     serieEquipo: clean(eq.serie_equipo),
